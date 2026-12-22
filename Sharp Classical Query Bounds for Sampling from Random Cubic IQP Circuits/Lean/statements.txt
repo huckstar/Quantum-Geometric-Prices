@@ -1,0 +1,583 @@
+GP.Certificate.delta_quarter : 13e-3 < GP.Variation.deltaQuarter GP.Target.law
+GP.Cubic.prob_normalized {m n : ℕ} (b : Fin n → GP.Cubic.Site m → GP.Paths.Bit) (X : GP.Cubic.Input m n) :
+  (∀ (y : GP.Cubic.Site m), 0 ≤ GP.Cubic.prob b X y) ∧ ∑ y, GP.Cubic.prob b X y = 1
+GP.Paths.conditional_groups {E S : Type} [AddCommGroup E] [Module GP.Paths.Bit E] [Fintype S]
+  [FiniteDimensional GP.Paths.Bit E] [Fintype E] {Y K : Type} [Fintype K] [DecidableEq K]
+  (t : GP.Adaptive.Strategy GP.Paths.Bit E Y) (x : E) (init : S → ℝ) (ls : List (GP.Paths.Layer E S)) (y : S) (n : ℕ)
+  (key : GP.Paths.Routes ls n → K) :
+  (∑ z ∈ t.cell x, GP.Paths.run init z ls y ^ n) / ↑(t.cell x).card =
+    (∑ z ∈ t.cell x,
+        ∑ k ∈ Finset.image key {p | GP.Paths.joint ls p ∈ t.space x},
+          ∑ p ∈ {p | key p = k}, GP.Paths.coeff init ls y p * GP.Adaptive.paritySign ((GP.Paths.joint ls p) z)) /
+      ↑(t.cell x).card
+GP.Moments.uniform_moment_error {m : ℕ} (b : GP.Cubic.Site m → ℝ) {s : ℝ} (hs : 16 ≤ s) (hm : s ^ 4 = ↑m)
+  (hb : ∀ (x : GP.Cubic.Site m), |b x| ≤ GP.Moments.flatBound m s) (t : ℕ) (ht : ↑t ≤ s) :
+  |GP.Moments.moment b t - GP.Wick.gaussian (∑ x, b x ^ 2) t| ≤ Real.exp (-↑m / 8)
+GP.Comparison.simultaneous (C w : ℝ) (hw : 0 < w) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (D : ℕ),
+      ↑D ≤ GP.Comparison.size m →
+        ∀ (b : Fin D → GP.Cubic.Site m → ℝ),
+          (∀ (i : Fin D), ∑ x, b i x ^ 2 = 1) →
+            (∀ (i : Fin D) (x : GP.Cubic.Site m), |b i x| ≤ 2 ^ ↑m ^ (1 / 10) / √(2 ^ m)) →
+              GP.Comparison.smoothTV b (GP.Comparison.size m) ≤ Real.exp (-↑m ^ (6 / 100)) ∧
+                ∀ (v : Fin D → NNReal),
+                  (∀ (i : Fin D), w ≤ ↑(v i)) →
+                    ∀ (a : Fin D → ℝ) (A : ℝ),
+                      0 ≤ A →
+                        A ≤ Real.exp (Real.log ↑m ^ C) →
+                          |A * GP.Smoothing.bumps (GP.PhaseLaw.law b) v a -
+                                A * GP.Smoothing.bumps (GP.Reference.law b) v a| ≤
+                            Real.exp (-↑m ^ (6 / 100))
+'GP.Comparison.simultaneous' depends on axioms: [propext, Classical.choice, Quot.sound]
+GP.Fibers.layered_bias {m n : ℕ} (V : Submodule GP.Paths.Bit (GP.Cubic.Input m n)) [Fintype ↥V] (hm : 3 ≤ m) :
+  (Finset.univ.expect fun b => (∏ i, GP.Fibers.singleBias (↑b i)) ^ 2) ≤
+    (7 / 8) ^ (↑(Module.finrank GP.Paths.Bit ↥V) / GP.Fixed.width m)
+GP.Covariance.gaussian_bound {m : ℕ} (p : GP.Cubic.Site m → GP.Paths.Bit) (b : GP.Cubic.Tape m) (y : GP.Cubic.Site m) :
+  GP.Pair.centered (GP.Reference.law (GP.Pair.weights p b y))
+      ((ProbabilityTheory.gaussianReal 0 1).real (Set.Icc (-1) 1)) ≤
+    (ProbabilityTheory.gaussianReal 0 1).real (Set.Icc (-1) 1) *
+        (1 - (ProbabilityTheory.gaussianReal 0 1).real (Set.Icc (-1) 1)) *
+      GP.Fibers.singleBias b ^ 2
+GP.Guess.convergence (s : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) :
+  Filter.Tendsto (fun m => Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law (s m) X) (GP.Guess.uniform m))
+    Filter.atTop (nhds (2 * ProbabilityTheory.gaussianPDFReal 0 1 1))
+GP.OneLayer.fixed_lower :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (V : Submodule GP.Paths.Bit (GP.Cubic.Tape m))
+      (Q : GP.Cubic.Tape m → GP.Cubic.Site m → ℝ),
+      (∀ (x : GP.Cubic.Tape m) (y : GP.Cubic.Site m), 0 ≤ Q x y) →
+        (∀ (x : GP.Cubic.Tape m), ∑ y, Q x y = 1) →
+          (∀ (x b : GP.Cubic.Tape m), b ∈ V → Q (x + b) = Q x) →
+            GP.OneLayer.τ - GP.OneLayer.K * (7 / 8) ^ (↑(Module.finrank GP.Paths.Bit ↥V) / (2 * GP.Fixed.width m)) -
+                GP.OneLayer.slack m ≤
+              Finset.univ.expect fun x => GP.Cells.tv (GP.Single.law a x) (Q x)
+GP.OneLayer.slack_zero : Filter.Tendsto GP.OneLayer.slack Filter.atTop (nhds 0)
+GP.OneLayer.dimension {γ : ℝ} (hγ : 0 < γ) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (V : Submodule GP.Paths.Bit (GP.Cubic.Tape m))
+      (Q : GP.Cubic.Tape m → GP.Cubic.Site m → ℝ),
+      (∀ (x : GP.Cubic.Tape m) (y : GP.Cubic.Site m), 0 ≤ Q x y) →
+        (∀ (x : GP.Cubic.Tape m), ∑ y, Q x y = 1) →
+          (∀ (x b : GP.Cubic.Tape m), b ∈ V → Q (x + b) = Q x) →
+            (Finset.univ.expect fun x => GP.Cells.tv (GP.Single.law a x) (Q x)) ≤ GP.OneLayer.τ - γ →
+              ↑(Module.finrank GP.Paths.Bit ↥V) ≤ GP.Fixed.dimConstant γ GP.OneLayer.K * ↑m ^ 2
+GP.OneLayer.gate_lower {γ : ℝ} (hγ : 0 < γ) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (s : ℕ) (C : GP.Gates.Circuit (GP.Cubic.Tape m) (GP.Gates.Word s) m 0)
+      (μ : GP.Gates.Word s → ℝ),
+      (∀ (r : GP.Gates.Word s), 0 ≤ μ r) →
+        ∑ r, μ r = 1 →
+          (Finset.univ.expect fun x => GP.Cells.tv (GP.Single.law a x) (C.law μ x)) ≤ GP.OneLayer.τ - γ →
+            ↑(m.choose 3) / 2 - (GP.Fixed.dimConstant γ GP.OneLayer.K + 1) / 2 * ↑m ^ 2 ≤ ↑C.cost
+'GP.OneLayer.gate_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+GP.OneLayer.optimum (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit)
+  (V : (m : ℕ) → Submodule GP.Paths.Bit (GP.Cubic.Tape m))
+  (hd : ∀ (C : ℝ), ∀ᶠ (m : ℕ) in Filter.atTop, C * ↑m ^ 2 < ↑(Module.finrank GP.Paths.Bit ↥(V m))) :
+  Filter.Tendsto (fun m => sInf (GP.OneLayer.errors (a m) (V m))) Filter.atTop (nhds GP.OneLayer.τ)
+GP.OneLayer.no_input (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) :
+  Filter.Tendsto
+    (fun m =>
+      sInf
+        {e |
+          ∃ q,
+            (∀ (y : GP.Cubic.Site m), 0 ≤ q y) ∧
+              ∑ y, q y = 1 ∧ e = Finset.univ.expect fun x => GP.Cells.tv (GP.Single.law (a m) x) q})
+    Filter.atTop (nhds GP.OneLayer.τ)
+GP.Guess.gain {γ : ℝ} (hγ : 0 < γ) (hτ : γ < 2 * ProbabilityTheory.gaussianPDFReal 0 1 1) :
+  ∃ r ∈ Set.Ioo 0 1,
+    ∀ᶠ (k : ℕ) in Filter.atTop,
+      ∀ (a : GP.Cubic.Site k → GP.Paths.Bit),
+        (∀ (z : GP.Guess.Seed k), 0 ≤ GP.Guess.seedMass a r z) ∧
+          ∑ z, GP.Guess.seedMass a r z = 1 ∧
+            (∀ (X : GP.Cubic.Tape k),
+                ∑ z, GP.Guess.seedMass a r z * ↑(Module.finrank GP.Paths.Bit ↥((GP.Guess.sampler z).space X)) =
+                  r * ↑(k.choose 3)) ∧
+              (Finset.univ.expect fun X =>
+                  GP.Cells.tv (GP.Single.law a X) (GP.Lower.law (GP.Guess.seedMass a r) GP.Guess.sampler X)) ≤
+                2 * ProbabilityTheory.gaussianPDFReal 0 1 1 - γ
+GP.Masks.label_convergence.{u_4, u_5, u_6} {X : ℕ → Type u_4} {Y : ℕ → Type u_5} {J : ℕ → Type u_6}
+  [(m : ℕ) → Fintype (X m)] [(m : ℕ) → Fintype (Y m)] [(m : ℕ) → Fintype (J m)] [∀ (m : ℕ), Nonempty (X m)]
+  [∀ (m : ℕ), Nonempty (Y m)] [∀ (m : ℕ), Nonempty (J m)] {g : (m : ℕ) → J m → X m → Y m → ℝ}
+  {F : (m : ℕ) → X m → Y m → ℝ} {bad : (m : ℕ) → J m → Y m → Y m → ℝ} {O : (m : ℕ) → J m → J m → ℝ} {s ε : ℕ → ℝ}
+  (h : ∀ᶠ (m : ℕ) in Filter.atTop, GP.Masks.Moments (g m) (F m) (bad m) (O m) (s m) (ε m))
+  (hε : Filter.Tendsto ε Filter.atTop (nhds 0))
+  (hb :
+    Filter.Tendsto
+      (fun m => Finset.univ.expect fun i => Finset.univ.expect fun y => Finset.univ.expect fun z => bad m i y z)
+      Filter.atTop (nhds 0))
+  (ho :
+    Filter.Tendsto (fun m => Finset.univ.expect fun i => Finset.univ.expect fun j => O m i j) Filter.atTop (nhds 0)) :
+  Filter.Tendsto (fun m => GP.Masks.discrepancy (g m) (F m)) Filter.atTop (nhds 0)
+GP.Lower.adaptive_common_test.{u_1, u_2, u_3, u_4} {E : Type u_1} {Y : Type u_2} {I : Type u_3} {Ω : Type u_4}
+  [AddCommGroup E] [Module (ZMod 2) E] [Fintype Ω] [Fintype E] [Fintype Y] {g : E → Y → ℝ} {ok : I → E → Y → Prop}
+  {U : I → Finset E} {B : ℝ} (c : GP.Lower.Comparison g ok U B) (μ : Ω → ℝ) (hμ : ∀ (r : Ω), 0 ≤ μ r)
+  (hm : ∑ r, μ r = 1) (t : Ω → GP.Adaptive.Strategy (ZMod 2) E Y) (cover : ∀ (r : Ω), GP.Lower.Covers U (t r))
+  (P : E → Y → ℝ) (hp : ∀ (x : E), ∑ y, P x y = 1) (hn : ∀ (x : E) (y : Y), 0 ≤ P x y) :
+  (GP.Lower.mean fun x => ∑ y, g x y * P x y) - GP.Lower.penalty P ok / ↑(Fintype.card E) - B ≤
+    GP.Lower.mean fun x => GP.Cells.tv (P x) (GP.Lower.law μ t x)
+GP.Threshold.first_transition.{u_1} {σ : ℕ → Type u_1} {q : (m : ℕ) → σ m → ℕ} {err : (m : ℕ) → σ m → ℝ} {δ C : ℝ}
+  (hC : 0 ≤ C) (hn : ∀ (m : ℕ) (s : σ m), 0 ≤ err m s) (hz : ∀ (m : ℕ), ∃ s, q m s = 0)
+  (good : ∀ᶠ (m : ℕ) in Filter.atTop, ∃ s, GP.Threshold.lower (GP.Threshold.h m) C + q m s ≤ m.choose 3 ∧ err m s ≤ δ)
+  (bad :
+    ∀ᶠ (m : ℕ) in Filter.atTop,
+      ∃ t, δ < t ∧ ∀ (s : σ m), GP.Threshold.upper (GP.Threshold.h m) C + q m s ≤ m.choose 3 → t ≤ err m s) :
+  ((fun m => ↑(GP.Threshold.dOpt (GP.Threshold.bestError q err) δ m) - GP.Threshold.H m ^ 3 / 6) =O[Filter.atTop]
+      fun m => GP.Threshold.h m ^ 2) ∧
+    (fun m =>
+        ↑(GP.Threshold.dOpt (GP.Threshold.bestError q err) δ m) -
+          (GP.Threshold.h m ^ 3 / 6 + GP.Threshold.h m ^ 2 * Real.logb 2 (GP.Threshold.h m) / 2)) =O[Filter.atTop]
+      fun m => GP.Threshold.h m ^ 2
+GP.Multi.full_corr {m n : ℕ} (a : GP.Multi.Public m n) (b : GP.Cubic.Input m n)
+  (h4 :
+    ∀ (is : List (Fin n)),
+      is.Nodup → ∀ (x : GP.Cubic.Site m), (Finset.univ.expect fun X => |GP.Multi.pref a is X x| ^ 4) ≤ 4)
+  (is : List (Fin n)) (j : Fin n) (hf : (List.finRange n).reverse = j :: is) :
+  (Finset.univ.expect fun X => |GP.Multi.corr a b is (b j) X - GP.Multi.rho b|) ≤ ↑n * GP.OffDiagonal.error m
+GP.Multi.pair_limits (C ε : ℝ) (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (n : ℕ),
+      0 < n →
+        ↑n ≤ ↑m ^ C →
+          ∀ (a : GP.Multi.Public m n) (b : GP.Cubic.Input m n) (y : GP.Cubic.Site m),
+            GP.Pair.centered (GP.Multi.law a b y) GP.Independent.p ≤
+                GP.Independent.p * (1 - GP.Independent.p) * GP.Multi.rho b ^ 2 + ε ∧
+              (GP.Multi.law a b y).real (GP.Pair.band {0}) -
+                    ∫ (x : ℝ), GP.Ideal.clip x ∂GP.Ideal.first (GP.Multi.law a b y) ≤
+                  GP.Independent.p - GP.OneLayer.τ + ε ∧
+                |∫ (x : ℝ), GP.Ideal.clip x ∂GP.Ideal.first (GP.Multi.law a b y) - GP.OneLayer.τ| ≤ ε
+GP.Multi.uniform_error (C ε : ℝ) (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (n : ℕ),
+      0 < n →
+        ↑n ≤ ↑m ^ C →
+          ∀ (a : GP.Multi.Public m n),
+            |(Finset.univ.expect fun X => GP.Cells.tv (GP.Cubic.prob a X) (GP.Guess.uniform m)) - GP.OneLayer.τ| ≤ ε
+GP.Multi.realization {m n : ℕ} (a : GP.Multi.Public m n) (ρ : ℝ) (h₀ : 0 ≤ ρ) (h₁ : ρ ≤ 1) :
+  (∀ (r : GP.Multi.Seed m n), 0 ≤ GP.Multi.seedMass a ρ r) ∧
+    ∑ r, GP.Multi.seedMass a ρ r = 1 ∧
+      (∀ (X : GP.Cubic.Input m n),
+          ∑ r, GP.Multi.seedMass a ρ r * ↑(Module.finrank GP.Paths.Bit ↥((GP.Multi.sampler r).space X)) =
+            ρ * ↑(n * m.choose 3)) ∧
+        GP.Lower.law (GP.Multi.seedMass a ρ) GP.Multi.sampler = GP.Multi.mixture a ρ
+GP.Multi.sampler_error {m n : ℕ} (a : GP.Multi.Public m n) (ρ : ℝ) (h₁ : ρ ≤ 1) {ε : ℝ}
+  (h : |(Finset.univ.expect fun X => GP.Cells.tv (GP.Cubic.prob a X) (GP.Guess.uniform m)) - GP.OneLayer.τ| ≤ ε) :
+  |(Finset.univ.expect fun X =>
+          GP.Cells.tv (GP.Cubic.prob a X) (GP.Lower.law (GP.Multi.seedMass a ρ) GP.Multi.sampler X)) -
+        (1 - ρ) * GP.OneLayer.τ| ≤
+    (1 - ρ) * ε
+GP.Multi.sampler_gain (C : ℝ) {γ : ℝ} (hγ : 0 < γ) (hτ : γ < GP.OneLayer.τ) :
+  ∃ r ∈ Set.Ioo 0 1,
+    ∀ᶠ (m : ℕ) in Filter.atTop,
+      ∀ (n : ℕ),
+        0 < n →
+          ↑n ≤ ↑m ^ C →
+            ∀ (a : GP.Multi.Public m n),
+              (∀ (z : GP.Multi.Seed m n), 0 ≤ GP.Multi.seedMass a r z) ∧
+                ∑ z, GP.Multi.seedMass a r z = 1 ∧
+                  (∀ (X : GP.Cubic.Input m n),
+                      ∑ z, GP.Multi.seedMass a r z * ↑(Module.finrank GP.Paths.Bit ↥((GP.Multi.sampler z).space X)) =
+                        r * ↑(n * m.choose 3)) ∧
+                    (Finset.univ.expect fun X =>
+                        GP.Cells.tv (GP.Cubic.prob a X) (GP.Lower.law (GP.Multi.seedMass a r) GP.Multi.sampler X)) ≤
+                      GP.OneLayer.τ - γ
+GP.Multi.fixed_lower (C ε : ℝ) (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (n : ℕ),
+      0 < n →
+        ↑n ≤ ↑m ^ C →
+          ∀ (a : GP.Multi.Public m n) (V : Submodule GP.Paths.Bit (GP.Cubic.Input m n))
+            (Q : GP.Cubic.Input m n → GP.Cubic.Site m → ℝ),
+            (∀ (X : GP.Cubic.Input m n) (y : GP.Cubic.Site m), 0 ≤ Q X y) →
+              (∀ (X : GP.Cubic.Input m n), ∑ y, Q X y = 1) →
+                (∀ (X b : GP.Cubic.Input m n), b ∈ V → Q (X + b) = Q X) →
+                  GP.OneLayer.τ -
+                        GP.OneLayer.K * (7 / 8) ^ (↑(Module.finrank GP.Paths.Bit ↥V) / (2 * GP.Fixed.width m)) -
+                      ε ≤
+                    Finset.univ.expect fun X => GP.Cells.tv (GP.Cubic.prob a X) (Q X)
+GP.Multi.dimension (C : ℝ) {γ : ℝ} (hγ : 0 < γ) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (n : ℕ),
+      0 < n →
+        ↑n ≤ ↑m ^ C →
+          ∀ (a : GP.Multi.Public m n) (V : Submodule GP.Paths.Bit (GP.Cubic.Input m n))
+            (Q : GP.Cubic.Input m n → GP.Cubic.Site m → ℝ),
+            (∀ (X : GP.Cubic.Input m n) (y : GP.Cubic.Site m), 0 ≤ Q X y) →
+              (∀ (X : GP.Cubic.Input m n), ∑ y, Q X y = 1) →
+                (∀ (X b : GP.Cubic.Input m n), b ∈ V → Q (X + b) = Q X) →
+                  (Finset.univ.expect fun X => GP.Cells.tv (GP.Cubic.prob a X) (Q X)) ≤ GP.OneLayer.τ - γ →
+                    ↑(Module.finrank GP.Paths.Bit ↥V) ≤ GP.Fixed.dimConstant γ GP.OneLayer.K * ↑m ^ 2
+GP.Multi.gate_lower (C : ℝ) {γ : ℝ} (hγ : 0 < γ) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (n : ℕ),
+      0 < n →
+        ↑n ≤ ↑m ^ C →
+          ∀ (a : GP.Multi.Public m n) (Ω : Type) [inst : Fintype Ω] (D : GP.Gates.Circuit (GP.Cubic.Input m n) Ω m 0)
+            (μ : Ω → ℝ),
+            (∀ (r : Ω), 0 ≤ μ r) →
+              ∑ r, μ r = 1 →
+                (Finset.univ.expect fun X => GP.Cells.tv (GP.Cubic.prob a X) (D.law μ X)) ≤ GP.OneLayer.τ - γ →
+                  ↑(n * m.choose 3) / 2 - (GP.Fixed.dimConstant γ GP.OneLayer.K + 1) / 2 * ↑m ^ 2 ≤ ↑D.cost
+'GP.Multi.gate_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+GP.Pisier.concentration {ι : Type} [Fintype ι] {g : GP.Pisier.Vec ι → GP.Pisier.Vec ι} {B : ℝ} {f : GP.Pisier.Vec ι → ℝ}
+  (hf : Continuous f) (hg : Continuous g) (hd : GP.Pisier.derivative f g)
+  (hb : ∀ (x : GP.Pisier.Vec ι), ∑ i, g x i ^ 2 ≤ B) (hB : 0 < B) {η : ℝ} (hη : 0 ≤ η) :
+  (GP.Pisier.standard ι).real {z | η ≤ |f z - ∫ (x : ι → ℝ), f x ∂GP.Pisier.standard ι|} ≤
+    2 * Real.exp (-(2 * η ^ 2) / (Real.pi ^ 2 * B))
+GP.ListTest.simultaneous {f : ℝ → ℝ} {η L : ℝ} (C : ℝ) (hη : 0 < η) (hL : 0 < L)
+  (hf : ∀ (x y : ℝ), |f x - f y| ≤ L * |x - y|) (hb : ∀ (x : ℝ), |f x| ≤ 1) (δ : ℝ) (hδ : 0 < δ) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (I : Type) [inst : Fintype I] (V : I → GP.ListTest.Space m),
+      GP.ListTest.admissible C V →
+        ∀ (y : GP.Cubic.Site m), (Finset.univ.expect fun X => GP.Lower.miss (GP.ListTest.ok a f η V) X y) ≤ δ
+GP.ListTest.invariant {m : ℕ} (a : GP.Cubic.Site m → GP.Paths.Bit) (y : GP.Cubic.Site m) (U : GP.ListTest.Space m)
+  {f : ℝ → ℝ} (X : GP.Cubic.Tape m) (u : ↥U) : GP.ListTest.gap a y U f (X + ↑u) = GP.ListTest.gap a y U f X
+GP.ListTest.adaptive (C : ℝ) {ε L : ℝ} (he : 0 < ε) (hL : 0 < L) {f : ℝ → ℝ} (hg : ∀ (x : ℝ), 0 ≤ f x ∧ f x ≤ 1)
+  (hf : ∀ (x y : ℝ), |f x - f y| ≤ L * |x - y|) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (I : Type) [inst : Fintype I] (V : I → GP.ListTest.Space m),
+      GP.ListTest.admissible C V →
+        ∀ (R : ℝ),
+          0 ≤ R →
+            (∀ (i : I) (c : ℝ), GP.Pisier.K (1 - GP.FiberRows.p (V i) none) f c ≤ R) →
+              ∀ (Ω : Type) [inst : Fintype Ω] (μ : Ω → ℝ),
+                (∀ (r : Ω), 0 ≤ μ r) →
+                  ∑ r, μ r = 1 →
+                    ∀ (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)),
+                      (∀ (r : Ω), GP.Lower.Covers (GP.ListTest.shifts V) (t r)) →
+                        ∫ (z : ℝ), f z * z ^ 2 ∂ProbabilityTheory.gaussianReal 0 1 - R - ε ≤
+                          Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Lower.law μ t X)
+GP.FiberRows.matching_bound {m : ℕ} (T : Finset (GP.Cubic.Triple m)) (hT : (↑T).PairwiseDisjoint fun e => ↑e)
+  (i : Option (GP.FiberRows.Index (GP.FiberRows.coordinate T))) :
+  GP.FiberRows.p (GP.FiberRows.coordinate T) i ≤ (7 / 8) ^ T.card
+GP.FiberRows.star_residual {m : ℕ} (T : Finset (GP.Cubic.Triple m)) (R : Finset (Fin m)) (B : ℕ)
+  (h : GP.FiberRows.Stars T R B) (i : Option (GP.FiberRows.Index (GP.FiberRows.coordinate T))) :
+  ↑(GP.FiberRows.fiber (GP.FiberRows.coordinate T) i \ GP.FiberRows.centerZero R).card ≤
+    (3 / 4) ^ B * ↑(Fintype.card (GP.Cubic.Site m))
+GP.Greedy.select.{u_1} {m : ℕ} {Y : Type u_1} (k : ℕ) (t : GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) Y)
+  (ht : GP.Greedy.Coordinates t) (hm : 3 ≤ m)
+  (hr : ∀ (x : GP.Cubic.Tape m), Module.finrank GP.Paths.Bit ↥(t.space x) + k * (3 * (m - 1).choose 2) ≤ m.choose 3)
+  (x : GP.Cubic.Tape m) :
+  ∃ T,
+    T.card = k ∧ ((↑T).Pairwise fun e f => Disjoint ↑e ↑f) ∧ GP.FiberRows.coordinate T ≤ (t.space x).dualCoannihilator
+GP.Raw.budget_bound : ∀ᶠ (m : ℕ) in Filter.atTop, ↑(GP.Raw.budget m) ≤ 19 * ↑m ^ 2 * GP.ListRate.h m
+GP.Raw.adaptive_lower {ε : ℝ} (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (Ω : Type) [inst : Fintype Ω] (μ : Ω → ℝ),
+      (∀ (r : Ω), 0 ≤ μ r) →
+        ∑ r, μ r = 1 →
+          ∀ (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)),
+            (∀ (r : Ω), GP.Greedy.Coordinates (t r)) →
+              (∀ (r : Ω) (X : GP.Cubic.Tape m),
+                  Module.finrank GP.Paths.Bit ↥((t r).space X) + GP.Raw.budget m ≤ m.choose 3) →
+                13 / 100 - ε ≤ Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Lower.law μ t X)
+GP.Raw.one_percent :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (Ω : Type) [inst : Fintype Ω] (μ : Ω → ℝ),
+      (∀ (r : Ω), 0 ≤ μ r) →
+        ∑ r, μ r = 1 →
+          ∀ (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)),
+            (∀ (r : Ω), GP.Greedy.Coordinates (t r)) →
+              (Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Lower.law μ t X)) ≤ 1 / 100 →
+                ∃ r X, 0 < μ r ∧ m.choose 3 < (GP.Greedy.seen (t r) X).card + GP.Raw.budget m
+'GP.Raw.one_percent' depends on axioms: [propext, Classical.choice, Quot.sound]
+GP.Sunflower.extract {m : ℕ} (H : Finset (GP.Cubic.Triple m)) (k : ℕ) (hk : 2 ≤ k) (h : 6 * k ^ 3 ≤ H.card) :
+  ∃ T ⊆ H, T.card = k ∧ ∃ R, R.card ≤ 2 ∧ (∀ e ∈ T, R ⊆ ↑e) ∧ (↑T).PairwiseDisjoint fun e => ↑e \ R
+GP.FiberRows.petal_bound {m : ℕ} (T : Finset (GP.Cubic.Triple m)) (R : Finset (Fin m)) (hr : R.card ≤ 2)
+  (hsub : ∀ e ∈ T, R ⊆ ↑e) (hd : (↑T).PairwiseDisjoint fun e => ↑e \ R) :
+  (∀ (i : GP.FiberRows.Index (GP.FiberRows.coordinate T)),
+      GP.FiberRows.p (GP.FiberRows.coordinate T) (some i) ≤ (7 / 8) ^ T.card) ∧
+    GP.FiberRows.p (GP.FiberRows.coordinate T) none ≤ 3 / 4 + (7 / 8) ^ T.card
+GP.Quarter.shift {g : ℝ → ℝ} (hg : Measurable g) (hr : ∀ (x : ℝ), 0 ≤ g x ∧ g x ≤ 1)
+  (he : ∀ x ∉ GP.Variation.event, g x = 0) (c : ℝ) :
+  GP.Pisier.K (1 / 4) g c ≤ GP.Target.law.real GP.Variation.event - 1302e-5
+GP.Spread.extend {g : ℝ → ℝ} (hg : Continuous g) (hr : ∀ (x : ℝ), 0 ≤ g x ∧ g x ≤ 1) {R : ℝ}
+  (hb : ∀ (c : ℝ), GP.Pisier.K (1 / 4) g c ≤ R) {v : ℝ} (hv : 1 / 4 ≤ v) (c : ℝ) : GP.Pisier.K v g c ≤ R
+GP.Spread.near {g : ℝ → ℝ} {L : ℝ} (hL : 0 < L) (hr : ∀ (x : ℝ), 0 ≤ g x ∧ g x ≤ 1)
+  (hl : ∀ (x y : ℝ), |g x - g y| ≤ L * |x - y|) {ε : ℝ} (heps : 0 < ε) :
+  ∃ δ, 0 < δ ∧ ∀ (v : ℝ), 1 / 4 - δ ≤ v → v ≤ 1 / 4 → ∀ (c : ℝ), GP.Pisier.K v g c ≤ GP.Pisier.K (1 / 4) g c + ε
+GP.EventApprox.exists_test {ε : ℝ} (heps : 0 < ε) :
+  ∃ g L,
+    0 < L ∧
+      (∀ (x : ℝ), 0 ≤ g x ∧ g x ≤ 1) ∧
+        (∀ (x y : ℝ), |g x - g y| ≤ L * |x - y|) ∧
+          (∀ x ∉ GP.Variation.event, g x = 0) ∧
+            GP.Target.law.real GP.Variation.event - ε ≤ ∫ (z : ℝ), g z ∂GP.Target.law
+GP.Flower.test {ε : ℝ} (he : 0 < ε) :
+  ∃ g L R δ,
+    0 < L ∧
+      0 ≤ R ∧
+        0 < δ ∧
+          (∀ (x : ℝ), 0 ≤ g x ∧ g x ≤ 1) ∧
+            (∀ (x y : ℝ), |g x - g y| ≤ L * |x - y|) ∧
+              (∀ (v : ℝ), 1 / 4 - δ ≤ v → ∀ (c : ℝ), GP.Pisier.K v g c ≤ R) ∧
+                1302e-5 - ε ≤ ∫ (z : ℝ), g z * z ^ 2 ∂ProbabilityTheory.gaussianReal 0 1 - R
+GP.Flower.cover {m : ℕ} (hk : 2 ≤ GP.ListRate.k m)
+  (t : GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)) (ht : GP.Greedy.Coordinates t)
+  (hr : ∀ (X : GP.Cubic.Tape m), (GP.Greedy.seen t X).card + GP.Flower.budget m ≤ m.choose 3) :
+  GP.Lower.Covers (GP.ListTest.shifts GP.Flower.V) t
+GP.Flower.large_variance {δ : ℝ} (hδ : 0 < δ) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    2 ≤ GP.ListRate.k m ∧
+      GP.ListTest.admissible 400 GP.Flower.V ∧
+        ∀ (i : GP.Flower.Family m), 1 / 4 - δ ≤ 1 - GP.FiberRows.p (GP.Flower.V i) none
+GP.Flower.adaptive_lower {ε : ℝ} (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (Ω : Type) [inst : Fintype Ω] (μ : Ω → ℝ),
+      (∀ (r : Ω), 0 ≤ μ r) →
+        ∑ r, μ r = 1 →
+          ∀ (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)),
+            (∀ (r : Ω), GP.Greedy.Coordinates (t r)) →
+              (∀ (r : Ω) (X : GP.Cubic.Tape m), (GP.Greedy.seen (t r) X).card + GP.Flower.budget m ≤ m.choose 3) →
+                1302e-5 - ε ≤ Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Lower.law μ t X)
+GP.Flower.budget_bound : ∀ᶠ (m : ℕ) in Filter.atTop, ↑(GP.Flower.budget m) ≤ 1600 * GP.ListRate.h m ^ 3
+GP.Flower.one_percent :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (Ω : Type) [inst : Fintype Ω] (μ : Ω → ℝ),
+      (∀ (r : Ω), 0 ≤ μ r) →
+        ∑ r, μ r = 1 →
+          ∀ (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)),
+            (∀ (r : Ω), GP.Greedy.Coordinates (t r)) →
+              (Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Lower.law μ t X)) ≤ 1 / 100 →
+                ∃ r X, 0 < μ r ∧ m.choose 3 < (GP.Greedy.seen (t r) X).card + GP.Flower.budget m
+'GP.Flower.one_percent' depends on axioms: [propext, Classical.choice, Quot.sound]
+GP.Sharp.cost_iff {m d : ℕ} (s : GP.Sharp.Sampler m) :
+  d + GP.Sharp.reads m s ≤ m.choose 3 ↔
+    ∀ (r : s.Ω) (X : GP.Cubic.Tape m), (GP.Greedy.seen (s.t r) X).card + d ≤ m.choose 3
+GP.Sharp.attain (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) (m d : ℕ) (hd : d ≤ m.choose 3) :
+  ∃ s, d + GP.Sharp.reads m s ≤ m.choose 3 ∧ GP.Sharp.err a m s = GP.Sharp.best a m d
+GP.Sharp.feasible_iff (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) (m d : ℕ) {δ : ℝ} (hδ : 0 ≤ δ) :
+  d ≤ GP.Sharp.dOpt a δ m ↔ ∃ s, d + GP.Sharp.reads m s ≤ m.choose 3 ∧ GP.Sharp.err a m s ≤ δ
+GP.Seeds.best_le.{u_1} {m d : ℕ} {Ω : Type u_1} [MeasurableSpace Ω] (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit)
+  (μ : MeasureTheory.Measure Ω) [MeasureTheory.IsProbabilityMeasure μ]
+  (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m))
+  (ht : ∀ (r : Ω), GP.Greedy.Coordinates (t r))
+  (hd : ∀ (r : Ω) (X : GP.Cubic.Tape m), (GP.Greedy.seen (t r) X).card + d ≤ m.choose 3)
+  (hmeas : ∀ (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m), MeasurableSet {r | (t r).output X = y}) :
+  GP.Sharp.best a m d ≤
+    Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law (a m) X) fun y => μ.real {r | (t r).output X = y}
+GP.Forced.small {ε : ℝ} (he : 0 < ε) :
+  ∃ K C,
+    0 < K ∧
+      ∀ᶠ (b : ℕ) in Filter.atTop,
+        ∀ (m : ℕ) (H : Finset (GP.Cubic.Triple m)),
+          b.choose 3 + C * b ^ 2 ≤ H.card →
+            ∃ T ⊆ H,
+              (T.biUnion Subtype.val).card ≤ K * b ∧
+                1 / 4 - ε ≤
+                  ∑ i,
+                    if GP.FiberRows.p (GP.FiberRows.coordinate T) i ≤ 1 / 2 ^ b then
+                      GP.FiberRows.p (GP.FiberRows.coordinate T) i
+                    else 0
+GP.DualTest.test {ε : ℝ} (he : 0 < ε) :
+  ∃ g L R δ,
+    0 < L ∧
+      0 ≤ R ∧
+        0 < δ ∧
+          (∀ (x : ℝ), 0 ≤ g x ∧ g x ≤ 1) ∧
+            (∀ (x y : ℝ), |g x - g y| ≤ L * |x - y|) ∧
+              (∀ (v : ℝ), 1 / 4 - δ ≤ v → ∀ (c : ℝ), GP.Pisier.K v g c ≤ R) ∧
+                GP.Variation.deltaQuarter GP.Target.law - ε ≤
+                  ∫ (z : ℝ), g z * z ^ 2 ∂ProbabilityTheory.gaussianReal 0 1 - R
+GP.Upper.general {D : ℝ}
+  (htest :
+    ∀ {ε : ℝ},
+      0 < ε →
+        ∃ g L R δ,
+          0 < L ∧
+            0 ≤ R ∧
+              0 < δ ∧
+                (∀ (x : ℝ), 0 ≤ g x ∧ g x ≤ 1) ∧
+                  (∀ (x y : ℝ), |g x - g y| ≤ L * |x - y|) ∧
+                    (∀ (v : ℝ), 1 / 4 - δ ≤ v → ∀ (c : ℝ), GP.Pisier.K v g c ≤ R) ∧
+                      D - ε ≤ ∫ (z : ℝ), g z * z ^ 2 ∂ProbabilityTheory.gaussianReal 0 1 - R)
+  {ε : ℝ} (he : 0 < ε) :
+  ∃ C₀,
+    0 ≤ C₀ ∧
+      ∀ C ≥ C₀,
+        ∀ᶠ (m : ℕ) in Filter.atTop,
+          ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (Ω : Type) [inst : Fintype Ω] (μ : Ω → ℝ),
+            (∀ (r : Ω), 0 ≤ μ r) →
+              ∑ r, μ r = 1 →
+                ∀ (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)),
+                  (∀ (r : Ω), GP.Greedy.Coordinates (t r)) →
+                    (∀ (r : Ω) (X : GP.Cubic.Tape m),
+                        (GP.Greedy.seen (t r) X).card + GP.Threshold.upper (GP.Threshold.h m) C ≤ m.choose 3) →
+                      D - ε ≤ Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Lower.law μ t X)
+GP.Face.wt_known {m : ℕ} (c : ℝ) (v : NNReal) (a : GP.Cubic.Site m → GP.Paths.Bit) (J : Finset (Fin m))
+  (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m) :
+  GP.Face.wt c v a (GP.Face.face J y) (GP.Face.complete J X) = GP.Face.wt c v a (GP.Face.face J y) X
+GP.Face.compare {m : ℕ} (a : GP.Cubic.Site m → GP.Paths.Bit) (c : ℝ) (v : NNReal) (S T : Finset (GP.Cubic.Site m))
+  (u : ℝ) (hu : 64 ≤ u) (hm : u ^ 100 = ↑m) (hd : ↑(S.card + T.card) ≤ u) (hv : 1 / u ≤ ↑v / 2)
+  (hscale : Real.log (GP.Face.scale c v) ≤ u) :
+  |(Finset.univ.expect fun X => GP.Face.wt c v a S X * GP.Face.wt c v a T X) - GP.Face.sec c v ^ (S ∩ T).card| ≤
+    Real.exp (-u ^ 6)
+GP.Block.approximation {k d m : ℕ} [NeZero d] (a : GP.Cubic.Site m → GP.Paths.Bit) (e : Fin k × Fin d ↪ Fin m) (c : ℝ)
+  (v : NNReal) (u : ℝ) (hu : 64 ≤ u) (hm : u ^ 100 = ↑m) (hw : 2 ^ k * 2 ≤ u) (hv : 1 / u ≤ ↑v / 2)
+  (hscale : Real.log (GP.Face.scale c v) ≤ u) (hk : ↑k ≤ u) (hd : u ^ 3 ≤ ↑d) (hkd : k * d ≤ m) (hkp : 0 < k)
+  (h : 2 ^ k * Real.log (GP.Face.scale c v) ≤ ↑k * Real.log u) :
+  (GP.Masks.distance (GP.Masks.law (GP.Block.weight a e c v)) fun X y => GP.Mixture.bump c v (GP.Single.amp a X y)) ≤
+    GP.Block.loss u
+GP.Block.rate (A : ℝ) (ha : 1 ≤ A) :
+  ∃ C₀,
+    0 ≤ C₀ ∧
+      ∀ C ≥ C₀,
+        ∀ᶠ (m : ℕ) in Filter.atTop,
+          let k := ⌊GP.Threshold.H m - C⌋₊;
+          let u := GP.Comparison.size m;
+          let d := ⌈u ^ 3⌉₊;
+          0 < k ∧ 0 < d ∧ k * d ≤ m ∧ ↑k ≤ u ∧ 2 ^ k * 2 ≤ u ∧ 2 ^ k * Real.log A ≤ ↑k * Real.log u
+GP.Mixture.approx {B ε : ℝ} (hB : 0 < B) (he : 0 < ε) :
+  ∃ n w c v,
+    0 < v ∧
+      (∀ (i : Fin n), 0 ≤ w i) ∧ ∑ i, w i = 1 ∧ ∀ (x : ℝ), |x| ≤ B → x ^ 2 - ε ≤ ∑ i, w i * GP.Mixture.bump (c i) v x
+GP.Mixture.tv {δ : ℝ} (hd : 0 < δ) :
+  ∃ n w c v,
+    0 < v ∧
+      (∀ (i : Fin n), 0 ≤ w i) ∧
+        ∑ i, w i = 1 ∧
+          ∀ᶠ (m : ℕ) in Filter.atTop,
+            ∀ (a : GP.Cubic.Site m → GP.Paths.Bit) (Q : Fin n → GP.Cubic.Tape m → GP.Cubic.Site m → ℝ),
+              (∀ (i : Fin n) (X : GP.Cubic.Tape m), ∑ y, Q i X y = 1) →
+                (∀ (i : Fin n) (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m), 0 ≤ Q i X y) →
+                  (∀ (i : Fin n),
+                      (GP.Masks.distance (Q i) fun X y => GP.Mixture.bump (c i) v (GP.Single.amp a X y)) ≤ δ / 2) →
+                    (Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Masks.mix w Q X)) ≤ δ
+GP.Realize.build {m k n : ℕ} {J : Type} [Fintype J] [Nonempty J] (A : J → Finset (Fin m))
+  (ha : ∀ (j : J), (A j).card = k) (g : Fin n → J → GP.Cubic.Tape m → GP.Cubic.Site m → ℝ)
+  (hg : ∀ (i : Fin n) (j : J) (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m), 0 < g i j X y)
+  (hknown :
+    ∀ (i : Fin n) (j : J) (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m), g i j (GP.Face.complete (A j) X) y = g i j X y)
+  (w : Fin n → ℝ) (hw : ∀ (i : Fin n), 0 ≤ w i) (hn : ∑ i, w i = 1) :
+  ∃ Ω _inst μ t,
+    (∀ (r : Ω), 0 ≤ μ r) ∧
+      ∑ r, μ r = 1 ∧
+        (∀ (r : Ω), GP.Greedy.Coordinates (t r)) ∧
+          (∀ (r : Ω) (X : GP.Cubic.Tape m), (GP.Greedy.seen (t r) X).card + k.choose 3 ≤ m.choose 3) ∧
+            (∀ (r : Ω), ∃ j f, t r = GP.Guess.read (GP.Face.known (A j)).toList f) ∧
+              GP.Lower.law μ t = GP.Masks.mix w fun i => GP.Masks.law (g i)
+GP.Block.achieve {δ : ℝ} (hd : 0 < δ) :
+  ∃ C₀,
+    0 ≤ C₀ ∧
+      ∀ C ≥ C₀,
+        ∀ᶠ (m : ℕ) in Filter.atTop,
+          ∀ (a : GP.Cubic.Site m → GP.Paths.Bit),
+            ∃ Ω _inst μ t,
+              (∀ (r : Ω), 0 ≤ μ r) ∧
+                ∑ r, μ r = 1 ∧
+                  (∀ (r : Ω), GP.Greedy.Coordinates (t r)) ∧
+                    (∀ (r : Ω) (X : GP.Cubic.Tape m),
+                        (GP.Greedy.seen (t r) X).card + GP.Threshold.lower (GP.Threshold.h m) C ≤ m.choose 3) ∧
+                      (∀ (r : Ω),
+                          ∃ J f, J.card = ⌊GP.Threshold.H m - C⌋₊ ∧ t r = GP.Guess.read (GP.Face.known J).toList f) ∧
+                        (Finset.univ.expect fun X => GP.Cells.tv (GP.Single.law a X) (GP.Lower.law μ t X)) ≤ δ
+GP.Sharp.one_percent (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) :
+  ((fun m => ↑(GP.Sharp.dOpt a (1 / 100) m) - GP.Threshold.H m ^ 3 / 6) =O[Filter.atTop] fun m =>
+      GP.Threshold.h m ^ 2) ∧
+    (fun m =>
+        ↑(GP.Sharp.dOpt a (1 / 100) m) -
+          (GP.Threshold.h m ^ 3 / 6 + GP.Threshold.h m ^ 2 * Real.logb 2 (GP.Threshold.h m) / 2)) =O[Filter.atTop]
+      fun m => GP.Threshold.h m ^ 2
+GP.Sharp.full_window {δ : ℝ} (hd : 0 < δ) (hlt : δ < GP.Variation.deltaQuarter GP.Target.law) :
+  ∃ C₀,
+    0 ≤ C₀ ∧
+      ∀ C ≥ C₀,
+        ∀ᶠ (m : ℕ) in Filter.atTop,
+          ∀ (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit),
+            GP.Threshold.lower (GP.Threshold.h m) C ≤ GP.Sharp.dOpt a δ m ∧
+              GP.Sharp.dOpt a δ m < GP.Threshold.upper (GP.Threshold.h m) C
+GP.Sharp.threshold {δ : ℝ} (hd : 0 < δ) (hlt : δ < GP.Variation.deltaQuarter GP.Target.law)
+  (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) :
+  ((fun m => ↑(GP.Sharp.dOpt a δ m) - GP.Threshold.H m ^ 3 / 6) =O[Filter.atTop] fun m => GP.Threshold.h m ^ 2) ∧
+    (fun m =>
+        ↑(GP.Sharp.dOpt a δ m) -
+          (GP.Threshold.h m ^ 3 / 6 + GP.Threshold.h m ^ 2 * Real.logb 2 (GP.Threshold.h m) / 2)) =O[Filter.atTop]
+      fun m => GP.Threshold.h m ^ 2
+GP.Sharp.arbitrary_coins.{u_1} {δ : ℝ} (hd : 0 < δ) (hlt : δ < GP.Variation.deltaQuarter GP.Target.law) :
+  ∃ C₀,
+    0 ≤ C₀ ∧
+      ∀ C ≥ C₀,
+        ∀ᶠ (m : ℕ) in Filter.atTop,
+          ∀ (a : GP.Cubic.Site m → GP.Paths.Bit),
+            (∃ s, GP.Threshold.lower (GP.Threshold.h m) C + GP.Sharp.reads m s ≤ m.choose 3 ∧ GP.Sharp.error a s ≤ δ) ∧
+              ∀ (Ω : Type u_1) [inst : MeasurableSpace Ω] (μ : MeasureTheory.Measure Ω)
+                [inst_1 : MeasureTheory.IsProbabilityMeasure μ]
+                (t : Ω → GP.Adaptive.Strategy GP.Paths.Bit (GP.Cubic.Tape m) (GP.Cubic.Site m)),
+                (∀ (r : Ω), GP.Greedy.Coordinates (t r)) →
+                  (∀ (r : Ω) (X : GP.Cubic.Tape m),
+                      (GP.Greedy.seen (t r) X).card + GP.Threshold.upper (GP.Threshold.h m) C ≤ m.choose 3) →
+                    (∀ (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m), MeasurableSet {r | (t r).output X = y}) →
+                      (GP.Variation.deltaQuarter GP.Target.law + δ) / 2 ≤
+                        Finset.univ.expect fun X =>
+                          GP.Cells.tv (GP.Single.law a X) fun y => μ.real {r | (t r).output X = y}
+GP.Sharp.limit_zero (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) (d : ℕ → ℕ)
+  (hd : ∀ᶠ (m : ℕ) in Filter.atTop, d m ≤ GP.Sharp.dMinus m) :
+  Filter.Tendsto (fun m => GP.Sharp.best a m (d m)) Filter.atTop (nhds 0)
+GP.Plateau.near {ε : ℝ} (he : 0 < ε) :
+  ∃ g,
+    GP.Plateau.Tilt g ∧
+      1 - GP.Variation.deltaQuarter GP.Target.law - ε ≤
+        ∫ (z : ℝ), min (z ^ 2) (GP.Plateau.F g z) ∂ProbabilityTheory.gaussianReal 0 1
+GP.Plateau.moments {g : ℝ → ℝ} (hg : GP.Plateau.Tilt g) {ε : ℝ} (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop, GP.Plateau.Moments m g ε
+GP.Plateau.pair_count {m : ℕ} (P : Finset (Fin m)) (hp : P.card = 2) : (GP.Plateau.known P).card + (m - 2) = m.choose 3
+GP.Plateau.build {m : ℕ} {J : Type} [Fintype J] [Nonempty J] (A : J → Finset (Fin m)) (ha : ∀ (j : J), (A j).card = 2)
+  (g : J → GP.Cubic.Tape m → GP.Cubic.Site m → ℝ)
+  (hg : ∀ (j : J) (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m), 0 < g j X y)
+  (hknown : ∀ (j : J) (X : GP.Cubic.Tape m) (y : GP.Cubic.Site m), g j (GP.Plateau.complete (A j) X) y = g j X y) :
+  ∃ s, m - 2 + GP.Sharp.reads m s ≤ m.choose 3 ∧ GP.Lower.law s.μ s.t = GP.Masks.law g
+GP.Plateau.bounds {m : ℕ} {g : ℝ → ℝ} {L ε : ℝ} {J : Type} [DecidableEq J] (a : GP.Cubic.Site m → GP.Paths.Bit)
+  (A : J → Finset (Fin m)) (ha : ∀ (i : J), (A i).card = 2) (hd : ∀ (i j : J), i ≠ j → Disjoint (A i) (A j))
+  (hg : GP.Plateau.Tilt g) (hb : ∀ (x : ℝ), g x ≤ L) (he : 0 < ε) (h : GP.Plateau.Moments m g ε)
+  (hu : 64 ≤ GP.Comparison.size m) :
+  GP.Masks.Moments (GP.Plateau.weight a A g) (fun X y => GP.Plateau.F g (GP.Single.amp a X y))
+    (fun i y z => if z ∈ GP.Face.face (A i) y then L ^ 2 else 0) (fun i j => if i = j then L ^ 2 else 0)
+    (GP.Plateau.second g) ε
+GP.Plateau.achieve {ε : ℝ} (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : GP.Cubic.Site m → GP.Paths.Bit),
+      ∃ s, m - 2 + GP.Sharp.reads m s ≤ m.choose 3 ∧ GP.Sharp.error a s ≤ GP.Variation.deltaQuarter GP.Target.law + ε
+GP.Sharp.plateau {ε : ℝ} (he : 0 < ε) :
+  ∀ᶠ (m : ℕ) in Filter.atTop,
+    ∀ (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) (d : ℕ),
+      GP.Sharp.dPlus m ≤ d → d ≤ m - 2 → |GP.Sharp.best a m d - GP.Variation.deltaQuarter GP.Target.law| < ε
+GP.Sharp.limit_quarter (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) (d : ℕ → ℕ)
+  (hd : ∀ᶠ (m : ℕ) in Filter.atTop, GP.Sharp.dPlus m ≤ d m ∧ d m ≤ m - 2) :
+  Filter.Tendsto (fun m => GP.Sharp.best a m (d m)) Filter.atTop (nhds (GP.Variation.deltaQuarter GP.Target.law))
+'GP.Sharp.threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GP.Sharp.one_percent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GP.Sharp.arbitrary_coins' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GP.Sharp.limit_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GP.Sharp.limit_quarter' depends on axioms: [propext, Classical.choice, Quot.sound]
+GP.Certificate.uniform_margin : 1302e-5 ≤ GP.Variation.deltaQuarter GP.Target.law
+def GP.Sharp.Fixed : {m : ℕ} → GP.Sharp.Sampler m → Prop :=
+fun {m} s => ∀ (r : s.Ω), ∃ S f, s.t r = GP.Guess.read S.toList f
+def GP.Sharp.possible : ((m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) → ℝ → ℕ → ℕ → Prop :=
+fun a δ m d => ∃ s, GP.Sharp.Fixed s ∧ d + GP.Sharp.reads m s ≤ m.choose 3 ∧ GP.Sharp.err a m s ≤ δ
+def GP.Sharp.fixedOpt : ((m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) → ℝ → ℕ → ℕ :=
+fun a δ m => Nat.findGreatest (GP.Sharp.possible a δ m) (m.choose 3)
+GP.Sharp.fixed_le {δ : ℝ} (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) (hd : 0 ≤ δ) (m : ℕ) :
+  GP.Sharp.fixedOpt a δ m ≤ GP.Sharp.dOpt a δ m
+GP.Sharp.fixed_window {δ : ℝ} (hd : 0 < δ) (hlt : δ < GP.Variation.deltaQuarter GP.Target.law) :
+  ∃ C,
+    0 ≤ C ∧
+      ∀ᶠ (m : ℕ) in Filter.atTop,
+        ∀ (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit),
+          GP.Threshold.lower (GP.Threshold.h m) C ≤ GP.Sharp.fixedOpt a δ m ∧
+            GP.Sharp.fixedOpt a δ m ≤ GP.Sharp.dOpt a δ m ∧
+              GP.Sharp.dOpt a δ m < GP.Threshold.upper (GP.Threshold.h m) C
+GP.Sharp.fixed_threshold {δ : ℝ} (hd : 0 < δ) (hlt : δ < GP.Variation.deltaQuarter GP.Target.law)
+  (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) :
+  ((fun m => ↑(GP.Sharp.fixedOpt a δ m) - GP.Threshold.H m ^ 3 / 6) =O[Filter.atTop] fun m => GP.Threshold.h m ^ 2) ∧
+    (fun m =>
+        ↑(GP.Sharp.fixedOpt a δ m) -
+          (GP.Threshold.h m ^ 3 / 6 + GP.Threshold.h m ^ 2 * Real.logb 2 (GP.Threshold.h m) / 2)) =O[Filter.atTop]
+      fun m => GP.Threshold.h m ^ 2
+GP.Sharp.plateau_nonempty : ∀ᶠ (m : ℕ) in Filter.atTop, GP.Sharp.dPlus m ≤ m - 2
+GP.Sharp.plateau_left (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) :
+  Filter.Tendsto (fun m => GP.Sharp.best a m (GP.Sharp.dPlus m)) Filter.atTop
+    (nhds (GP.Variation.deltaQuarter GP.Target.law))
+GP.Sharp.plateau_right (a : (m : ℕ) → GP.Cubic.Site m → GP.Paths.Bit) :
+  Filter.Tendsto (fun m => GP.Sharp.best a m (m - 2)) Filter.atTop (nhds (GP.Variation.deltaQuarter GP.Target.law))
+'GP.Sharp.fixed_threshold' depends on axioms: [propext, Classical.choice, Quot.sound]
+'GP.Sharp.plateau_right' depends on axioms: [propext, Classical.choice, Quot.sound]
