@@ -1,0 +1,892 @@
+\documentclass[aps,prx,reprint,nofootinbib,amsmath,amssymb]{revtex4-2}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,graphicx,booktabs,xcolor,tikz}
+\definecolor{ink}{HTML}{153954}
+\definecolor{sea}{HTML}{00786E}
+\definecolor{warm}{HTML}{B95021}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=sea]{hyperref}
+\hypersetup{pdftitle={Classical Incompressibility of Random Cubic IQP Output Distributions},
+ pdfauthor={Kaixin Huang},pdfsubject={Classical description length for approximate IQP sampling},
+ pdfkeywords={IQP circuits, approximate sampling, compression, total variation, quantum circuit complexity, Lean 4}}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\E}{\mathbb E}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\calG}{\mathcal G}
+\newcommand{\calL}{\mathcal L}
+\newcommand{\calM}{\mathcal M}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\doneproof}{\hfill$\square$}
+\newcommand{\repo}{https://github.com/huckstar/Quantum-Geometric-Prices}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\blocktitle}[1]{\par\smallskip\noindent\textbf{#1.}\enspace}
+\newcommand{\prooftag}{\par\smallskip\noindent\emph{Proof.}\enspace}
+\newcommand{\heading}[1]{\par\smallskip\noindent\emph{#1.}\enspace}
+\setlength{\emergencystretch}{1.2em}
+\begin{document}
+\title{Classical Incompressibility of Random Cubic IQP Output Distributions}
+\author{Kaixin Huang}
+\noaffiliation
+\date{December 23, 2026}
+\begin{abstract}
+A classical description of a quantum sampler need only reproduce its measurement statistics.
+How many bits can it save by discarding the circuit itself?
+We study instantaneous quantum polynomial-time (IQP) circuits specified by
+$N=\binom{m}{3}$ independent binary cubic coefficients and arbitrary public lower-degree terms.
+An encoder reads all coefficients and selects a reusable classical message.
+A decoder draws fresh samples from the law specified by that message.
+At one percent mean total variation error, every fixed-length description requires
+$N-O(m^{8/3})$ bits, even with unlimited computation and arbitrary nonlinear encoding.
+The proof bounds the number of circuits that can share a decoding law by counting
+low-rank directional derivatives of pairs of phases.
+The bound extends to metric covers and gives an $\Omega(m^3/\log m)$ lower bound
+on the number of bounded-arity gates in a compiled sampler over a fixed finite library
+with polynomially many wires. The description-length theorem and its finite
+instruction and covering bounds are proved in Lean~4.
+\end{abstract}
+\maketitle
+
+\section{What survives measurement?}
+
+A cubic phase circuit on $m$ qubits has one switch for each triple of wires.
+Turning on a switch applies a controlled-controlled-$Z$ gate. The input to the
+classical compiler is a list of $N=\binom m3$ switch settings. Its task is to
+produce a short description from which a sampler can be run after the list has
+been discarded.
+
+There is a reason to expect compression. A single measurement gives just $m$
+bits. Even the full output law loses the signs of all the real amplitudes.
+Different switch settings can indeed give identical laws, as Fig.~\ref{fig:five}
+illustrates. In addition, an approximate sampler can replace a collection
+of nearby laws by a single representative, chosen freely even outside the
+circuit family. We show that these freedoms save at most a vanishing fraction of
+the description for uniformly random switch settings.
+
+The question differs from the complexity of reading the input for one draw.
+In the query model a sampler can select fresh coordinates on every run. Its
+error is measured after averaging over those choices. The companion manuscript derives a sharp
+query threshold in that model~\cite{query}. Here a compiler can
+read every coordinate, change variables, compute nonlinear features, or search
+the space of possible decoders. Its only constraint is the number of distinct
+messages it can retain. This removes the common-kernel assumption of a fixed
+linear sketch. The resulting converse has a larger subleading term than the
+linear-sketch bound of Ref.~\cite{query}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize]
+\node[anchor=west,text=ink] at (-0.1,3.68) {\bfseries (a) Two different phases, one law};
+\draw[ink!45] (0.67,0.86) -- (8.13,0.86);
+\foreach \z in {10,20}{
+  \draw[ink!15] (0.67,{.86+.084*\z}) -- (8.13,{.86+.084*\z});
+  \node[anchor=east] at (0.63,{.86+.084*\z}) {\z};
+}
+\node[anchor=east] at (0.63,.86) {0};
+\node[anchor=west] at (.68,3.29) {$64\,P(y)$};
+\foreach \x/\v/\w/\l in {1.45/25/25/0,3.29/9/1/e_1,5.13/1/9/e_2,6.97/1/1/\text{other}}{
+  \fill[sea] (\x-.43,.86) rectangle (\x-.035,{.86+.084*\v});
+  \fill[warm] (\x+.035,.86) rectangle (\x+.43,{.86+.084*\w});
+  \node at (\x,.59) {$\l$};
+}
+\fill[sea] (4.55,3.05) rectangle ++(.23,.18);
+\node[anchor=west] at (4.85,3.14) {$P_f=P_{f'}$};
+\fill[warm] (4.55,2.67) rectangle ++(.23,.18);
+\node[anchor=west] at (4.85,2.76) {$P_g$};
+\node[anchor=west,text=ink] at (-.1,0.05) {\bfseries (b) How many inputs share a law?};
+\foreach \x/\a/\b/\c in {2.41/1/672/672,4.03/6/20/120,5.65/7/10/70,7.27/27/6/162}{
+  \node[font=\sffamily\bfseries\footnotesize,text=ink] at (\x,-.44) {\a};
+  \node at (\x,-.9) {\b};
+  \node at (\x,-1.35) {\c};
+}
+\draw[ink!40] (0,-.66) -- (8.13,-.66);
+\draw[ink!40] (0,-1.62) -- (8.13,-1.62);
+\node[anchor=west] at (-.06,-.44) {Class size};
+\node[anchor=west] at (-.06,-.9) {Laws};
+\node[anchor=west] at (-.06,-1.35) {Inputs};
+\end{tikzpicture}
+\caption{\label{fig:five}Exact enumeration on five wires with no public phase.
+(a) Write $[ijk]=x_ix_jx_k$. The phases $f=[125]+[134]$ and $f'=f+[123]$
+give the same probabilities. The phase $g=[125]+[234]$ moves mass $1/8$ from
+$e_1$ to $e_2$. The last bars are per remaining output.
+(b) Among $1024$ inputs there are $708$ laws. Six of them each have $27$ preimages.}
+\end{figure}
+
+\section{The compression theorem}
+
+For a binary wire vector $x\in\F^m$ and a uniform string $X\in\F^N$, put
+\begin{align}
+F_X(x)&=b_0(x)+\sum_{i<j<k} X_{ijk}x_ix_jx_k,\\
+P_X(y)&=2^{-2m}\left(\sum_x(-1)^{F_X(x)+x\cdot y}\right)^2 .
+\label{eq:law}
+\end{align}
+Here $b_0$ is any fixed binary polynomial of degree at most two.
+Equation~\eqref{eq:law} is the output law of Hadamards, the diagonal phase
+$(-1)^{F_X}$, and Hadamards, starting at $|0^m\rangle$.
+All ranks and phase arithmetic are over $\F$. Averages over finite
+sets are uniform unless specified otherwise.
+
+An encoder $C$ assigns each $X$ a message $z\in\mathcal Z$.
+The decoder is a fixed collection of laws $Q_z$ on $\F^m$.
+It may use fresh randomness but has no further access to $X$.
+Define the \emph{geometric price} at distortion $\eps$ to be the least integer
+$k$ for which $|\mathcal Z|\le 2^k$ and
+\begin{equation}
+\E_X\TV(P_X,Q_{C(X)})\le\eps,\quad
+\TV(P,Q)=\tfrac12\|P-Q\|_1.
+\label{eq:error}
+\end{equation}
+Equivalently, we minimize the mean distance to a codebook of $2^k$ centers
+in the probability simplex. Reuse means that the stored message specifies a
+law from which one can draw repeatedly. The error in Eq.~\eqref{eq:error}
+concerns one draw from that law.
+
+A change of basis is allowed at no computational cost. If it depends on
+$X$, the message must still tell the decoder everything it needs to use
+that basis.
+
+\blocktitle{Theorem 1 (nonlinear compression)}
+For every $m\ge 10^{24}$, every public $b_0$ as above, and any encoder and
+decoder satisfying Eq.~\eqref{eq:error} with $\eps=1/100$,
+\begin{equation}
+\boxed{\displaystyle k\ \ge\ \binom m3-4.1\times10^6\,m^{8/3}.}
+\label{eq:main}
+\end{equation}
+In particular, the minimum fixed length divided by $N$ tends to one,
+uniformly in $b_0$.
+
+The upper bound $N$ follows by sending $X$. No restriction on running time
+enters either bound. The constants in Eq.~\eqref{eq:main} give an explicit
+asymptotic statement. They are too loose for near-term circuit sizes.
+The optimal order of the saving $N-k_{\min}$ is open.
+
+\heading{A finite example}
+For $m=5$ and $b_0=0$, the price at one percent is exactly ten bits.
+Enumerating all $2^{10}$ inputs gives Fig.~\ref{fig:five}. The minimum
+distance between distinct laws is $1/8$. To check this, compute the $32$
+integer Walsh sums for each input, square them, and identify equal vectors.
+The minimum $\ell_1$ separation of the remaining vectors is $256$ before
+division by $2^{10}$. A center can be strictly within $1/16$ of at most one
+representative. With nine bits at least $708-512$ representatives have
+error at least $1/16$, forcing mean error at least
+\begin{equation}
+\frac{708-512}{16\cdot1024}=\frac{49}{4096}>0.01 .
+\end{equation}
+This example shows why injectivity is too strong a criterion for
+incompressibility. The asymptotic proof must instead limit the number of
+inputs that one arbitrary center can serve well.
+
+
+\section{Consequences and scope}
+
+\blocktitle{Corollary 2 (metric entropy)}
+Let $\mathcal A$ be any family of output laws. Suppose one can fit a law
+$A_X\in\mathcal A$ to each $X$ with mean TV loss at most $\eps$.
+If $M_\eta$ centers suffice to cover $\mathcal A$ at TV radius $\eta$ and
+$\eps+\eta\le 0.01$, then
+\begin{equation}
+\lceil\log_2 M_\eta\rceil\ge N-4.1\times10^6\,m^{8/3}.
+\label{eq:cover}
+\end{equation}
+Indeed, encode $X$ by a center within $\eta$ of $A_X$ and apply the
+triangle inequality. No bound on the number of real parameters of
+$\mathcal A$ is needed. The same argument works for a cover of just the
+fitted laws.
+
+\blocktitle{Corollary 3 (compiled programs)}
+Consider a fixed interpreter and a compiler producing $g$ instructions per
+circuit, from an alphabet of size at most $2^w$. Count all addresses, gate
+choices and constants in the alphabet. At one percent error,
+\begin{equation}
+wg\ge N-4.1\times10^6\,m^{8/3}.
+\label{eq:program}
+\end{equation}
+There are at most $2^{wg}$ programs, so Theorem~1 applies directly.
+Programs of length at most $g$ can be padded by including an idle
+instruction. For a fixed finite library of bounded-arity gates and
+polynomially many wires, one can take $w=O(\log m)$. Consequently
+$g=\Omega(m^3/\log m)$. The interpreter may implement either classical
+randomized gates or quantum gates. All input dependence must be in the
+program.
+
+\heading{Continuous gates with an error margin}
+The covering formulation also gives a gate bound if the compiler can choose
+arbitrary local unitaries. Fix an arity bound $q$, a polynomial wire budget,
+a common initial state and a common output measurement. For any fixed
+$\eps<0.01$, the same asymptotic lower bound on $g$ holds. To see this, put
+$\eta=0.01-\eps$ and take $g\ge1$. At each gate replace the unitary by a net
+point at operator distance $\eta/g$. For matrices of size at most $2^q$,
+a grid for the real and imaginary parts with a unitary representative from
+each occupied cell suffices. The Frobenius norm bounds the operator norm,
+so there are at most $(C_q g/\eta)^{2\cdot4^q}$ choices per location.
+This is the usual finite-net argument for circuit approximation~\cite{knill}.
+
+Telescoping the product of unitaries bounds its change in operator norm
+by $\eta$. Purify the common input if necessary. The resulting vector
+distance bounds the trace distance, which bounds the TV distance after
+measurement. Counting locations as well gives a cover with log size
+$O_q(g(\log m+\log(g/\eta)))$. If $g\le m^3$, Eq.~\eqref{eq:cover}
+implies $g=\Omega(m^3/\log m)$, and for larger $g$ this already holds.
+The error margin here pays for discretizing continuous parameters.
+
+\heading{Which randomness is averaged?}
+For a randomized encoder with probabilities $w_X(z)$ the theorem still
+holds if
+\begin{equation}
+\E_X\sum_z w_X(z)\TV(P_X,Q_z)\le 0.01 .
+\end{equation}
+Choosing a minimum-loss message separately for each input can only reduce
+this quantity. Moving the sum inside TV changes the answer. An unbounded
+encoder can sample $Y\sim P_X$, store its $m$ bits, and let the decoder
+replay $Y$. The mixture is exact, but repeated decoding returns the same
+string. Thus the theorem cannot lower-bound the running time of an
+algorithm that has access to the input on every draw.
+
+\heading{Variable lengths}
+One cannot replace $k$ in Eq.~\eqref{eq:main} by expected length. For
+example, send a single flag for a fixed output law if the first seven
+coefficient bits vanish. Otherwise send the other flag followed by $X$.
+This prefix code costs $1+127N/128$ bits on average and has mean error at
+most $1/128$. The proof below still forces expected length $\Omega(N)$,
+even without a prefix condition.
+
+\section{Proof of the compression theorem}
+\label{sec:proof}
+
+A nonlinear encoder may partition $\F^N$ into arbitrary sets.
+Two circuits in the same set need not share a single coefficient.
+Instead of deducing algebraic structure from the encoder, we deduce it
+from the overlap of two output laws. The key fact is that a sufficiently
+large overlap forces many directional derivatives of the phase difference
+to have small binary rank.
+
+\subsection{From rank to list size}
+
+Let $r=\lfloor m^{1/3}\rfloor$, $p=20000r^2$, $n=m-2p$. Split the wires
+into $n$ main and $2p$ control wires. We have $n\ge4000p$. With $x\in\F^n$
+and $v\in\F^{2p}$ write
+\begin{equation}
+ F(x,v)=f(x)+\sum_{j=1}^{2p}v_j q_j(x)+R(x,v).
+ \label{eq:split}
+\end{equation}
+Here $f(x)=F(x,0)$ and $q_j$ collects the homogeneous square-free quadratic
+multiplying control $j$ in the cubic part. Every term of $R$ contains a
+control and has degree at most one in $x$. The $q_j$ are independent uniform
+quadratics of this type and independent of $f,R$.
+For the proof we record the cubic coefficients involving at least one
+control as side information. The public phase is already known. Recording
+one marked control and two wire indices uses at most $2pm^2$ bits.
+
+For $\Delta_a f(x)=f(x+a)+f(x)$ and a quadratic $P$, let $B_P$ denote
+the matrix of the bilinear form
+$P(x+y)+P(x)+P(y)+P(0)$.
+
+\blocktitle{Lemma 4 (short lists)}
+For any code satisfying Eq.~\eqref{eq:error} at one percent, there is a
+set $\calL$ of at least $2^N/100$ inputs such that any pair $F,G\in\calL$
+with the same message and side information satisfies
+\begin{equation}
+ \Pr_{a\in\F^n}\!\left[\rank B_{\Delta_a(f+g)}<100p\right]
+ \ge 1/3000 .
+ \label{eq:many}
+\end{equation}
+Here $g(x)=G(x,0)$.
+
+\heading{Proof of Theorem~1 given Lemma~4}
+Fix one message and side record. Choose a reference $F$ in the selected
+class if it is nonempty. For each other $G$, the directions in
+Eq.~\eqref{eq:many} span a space of codimension at most twelve, since a
+space of dimension $d$ has $2^d$ vectors. Record a basis from these
+directions, padding with zeros to $n$ slots. For each direction record
+its derivative matrix using a rank factorization padded to inner dimension
+$100p$. At most twelve extra slots with unrestricted matrices complete a
+spanning list.
+
+Why does this determine $G$? The third polarization
+\begin{equation}
+ T_h(a,b,c)=\Delta_a\Delta_b\Delta_c h(0),\qquad h=f+g,
+\end{equation}
+is trilinear. Each recorded matrix gives one slice $T_h(a,\cdot,\cdot)$.
+Linearity gives all slices. On distinct coordinate vectors the tensor
+entry is the coefficient of the corresponding cubic monomial. The public
+terms cancel and the side record supplies all remaining coefficients.
+Thus $\calL$ has at most $2^{k+H}$ elements, with
+\begin{equation}
+ H=2pm^2+n^2+200pn^2+12n+12n^2.
+ \label{eq:H}
+\end{equation}
+Consequently $N\le k+H+7$. Since $p\le20000m^{2/3}$ and $n\le m$,
+$H+7\le4.1\times10^6m^{8/3}$ in the stated range. \doneproof
+
+For a variable-length code the same counting argument bounds the number
+of selected inputs with length below $j$ by $2^{j+H}$. If $j=N-H-8>0$,
+at least $1/200$ of all inputs have length at least $j$. Therefore
+$N\le200\,\E\ell+H+8$ in all cases, where $\ell$ is the stored length.
+
+\subsection{An overlap score}
+
+Write $\chi(t)=(-1)^t$ and $W_F(y)=2^mP_F(y)$. For $h\ne0$, define
+\begin{equation}
+ D_F(h)=2^{-m/2}\sum_{\xi\in\F^m}\chi(\Delta_h F(\xi)),
+ \qquad D_F(0)=0 .
+\end{equation}
+Expanding the squared Walsh sum shows that the Fourier coefficient of
+$W_F$ at $h\ne0$ equals $2^{-m/2}D_F(h)$. The constant coefficient is
+one. Parseval gives
+\begin{equation}
+ \E_y W_F(y)W_G(y)=1+\E_h D_F(h)D_G(h).
+ \label{eq:parseval}
+\end{equation}
+
+Write $h=(a,b)$ in main and control coordinates. Mask a shift if $a=0$
+or if the polar form of $\Delta_h F$ restricted to the controls has nullity
+greater than ten. This set $\mathcal B_F$ depends only on the side record.
+Write $\rho_F=\Pr_h[h\in\mathcal B_F]$ and $M_j(F)=\E_y W_F(y)^j$.
+Appendix~\ref{app:mom} proves the four ensemble bounds
+\begin{align}
+ \E_F M_2(F)&\ge2.98,& \E_F M_3(F)&\le16,\nonumber\\
+ \E_{F,h}D_F(h)^4&\le60,& \E_F\rho_F&\le10^{-5}.
+ \label{eq:four}
+\end{align}
+Per-circuit concentration is unnecessary. For the center $Q$ assigned to
+$F$ use the single score
+\begin{align}
+ \sigma_F={}&M_2(F)-\frac{M_3(F)}{40}-20\TV(P_F,Q)\nonumber\\
+ &-\frac{\E_h D_F(h)^4}{500}-500\rho_F.
+ \label{eq:score}
+\end{align}
+Equation~\eqref{eq:four} and the error assumption give
+$\E_F\sigma_F\ge 2.98-0.4-0.2-0.12-0.005\ge9/4$.
+Also $\sigma_F\le10$ because $w^2-w^3/40\le10w$ for $w\ge0$.
+Hence at least $1/32$ of the ensemble scores at least two.
+
+Take two such inputs with the same center and side record. Put
+$S=D_FD_G$ and $\rho=\rho_F=\rho_G$. For $w,v\ge0$,
+\begin{equation}
+ (w-v)^2\le 10|w-v|+(w^3+v^3)/40.
+\end{equation}
+Indeed $t^2\le10t+t^3/40$ for $t\ge0$ by completing the square,
+and $|w-v|^3\le w^3+v^3$. Apply this to $W_F,W_G$.
+The TV triangle inequality through $Q$ bounds the mean absolute
+difference by twice the sum of the two errors. Adding the scores and
+using $2S^2\le D_F^4+D_G^4$ in Eq.~\eqref{eq:parseval} gives
+\begin{equation}
+ \E S\ge1+\frac{\E S^2}{500}+500\rho .
+ \label{eq:slack}
+\end{equation}
+The last two terms pay for masked shifts and exceptional directions.
+
+
+\subsection{Uniform control of high-rank directions}
+
+Split $b=(u,z)$ into two $p$-bit labels. Define
+$T(a,u,z)=S(a,u,z)\ind_{\{(a,u,z)\notin\mathcal B_F\}}$ and the average
+\begin{equation}
+ K(a,z)=\E_u\,T(a,u,z).
+ \label{eq:K}
+\end{equation}
+We call this a probe of direction $a$. The next lemma is the main
+technical step. Its quantifier over $G$ allows an adversarial decoder
+to choose the message classes after seeing the entire ensemble.
+
+\blocktitle{Lemma 5 (uniform probes)}
+There is a set $\calG$ of density at least $0.99$ such that for every
+$F\in\calG$, every $G$ with the same side record, and every $a$ satisfying
+$\rank B_{\Delta_a(f+g)}\ge100p$,
+\begin{equation}
+ \Pr_z\!\left[ |K(a,z)|\ge \tfrac12\right]\le 1/12000 .
+ \label{eq:probe}
+\end{equation}
+
+The two control blocks have different roles. The first gives enough
+rank to cancel a high moment. The second supplies many independent tests
+of the same direction. The full proof is in
+Appendices~\ref{app:probe}--\ref{app:rank}.
+
+\heading{Proof of Lemma~4}
+Take $\calL=\calG\cap\{\sigma_F\ge2\}$, of density at least
+$1/32-1/100>1/100$. For a pair in the lemma write $\alpha$ for the
+left side of Eq.~\eqref{eq:many}. The inequality $t\le t^2/1000+250$
+for real $t$ follows from $(t-500)^2\ge0$. On the masked set it gives
+\begin{equation}
+ \E S\le \E K+\frac{\E S^2}{1000}+250\rho.
+\end{equation}
+By Lemma~5, $K\le1/2$ except on a fraction at most
+$\alpha+1/12000$ of the pairs $(a,z)$. Apply the same scalar inequality
+on these exceptional pairs. Jensen's inequality gives $\E K^2\le\E S^2$,
+so
+\begin{equation}
+ \E K\le\frac12+\frac{\E S^2}{1000}
+       +250\left(\alpha+\frac{1}{12000}\right).
+\end{equation}
+Inserting the two upper bounds into Eq.~\eqref{eq:slack} cancels the
+second moments. Dropping a nonnegative term gives
+$1/2\le250(\alpha+1/12000)$, which implies Eq.~\eqref{eq:many}.
+\doneproof
+
+\section{Relation to earlier bounds}
+
+The IQP literature connects efficient approximate sampling to average-case
+counting conjectures~\cite{bms}. Our result is unconditional because it
+charges the size of a stored representation. It leaves open the cost of
+computing with the full coefficient list.
+
+For this single-layer ensemble the one-shot query result of
+Ref.~\cite{query} gives a sharp saving
+$h^3/6+h^2\log_2(h)/2+O(h^2)$, where $h=\log_2\ln m$.
+It applies even when the algorithm changes its queries using earlier
+answers. The closer predecessor to our theorem is the fixed-sketch
+bound in Appendix H of that work. At one percent error a fixed linear
+sketch needs $N-O(m^2)$ bits of rank for a single layer. Its fibers are
+cosets of a common kernel. We lose precision in the remainder to handle
+arbitrary fibers. The one-shot result and Theorem~1 constrain different
+resources.
+
+Choi and Li~\cite{choili} study communication for simulating multiple
+outputs from a distribution known at the sender. Here a message selects a
+single reusable law and the criterion is its mean distance from the target.
+In phase-state learning~\cite{phase}, one seeks to recover a hidden phase
+given quantum examples. Our encoder knows the phase, and the decoder
+need reproduce only the statistics of one measurement basis.
+
+Results on random-circuit incompressibility~\cite{chen} address robust
+circuit complexity for a different ensemble. Optimizing CCZ
+counts~\cite{tensor} or reducing sampling depth using mid-circuit
+measurements~\cite{cao} can save physical resources even when the
+classical description stays long. For example, the linear forms acted on
+by a small number of expensive gates can themselves take many bits to specify.
+
+Two questions remain. Can the $m^{8/3}$ loss for arbitrary nonlinear
+encoders be reduced to the $m^2$ scale of the common-kernel argument?
+And how much can a compiler save if it only needs a prescribed, finite
+number of jointly accurate samples? The latter problem interpolates
+between storing one outcome and storing an entire sampling law.
+
+\appendix
+\section{Four ensemble estimates}
+\label{app:mom}
+
+\subsection{Four and six Walsh columns}
+
+Let $L=2^m$, $B_0=(m+1)^{64}$. We have $10^4B_0\le L$ for
+$m\ge10^{24}$. For instance $m+1\le2^{\lfloor m/128\rfloor}$ throughout
+this range by elementary induction on $\lfloor m/128\rfloor$.
+Expand $\E_F M_j(F)$ for $j=2,3$. A summand is an $m\times t$ binary
+array with $t=2j$ columns and normalization $L^{-j}$.
+Averaging the output label forces every row to have even weight.
+Averaging each random cubic coefficient forces the componentwise
+product of any three distinct row positions to have even weight.
+Each surviving array contributes a sign determined by $b_0$.
+
+Suppose all columns are distinct. If two rows have an identical
+nonconstant pattern $v$, testing them with a third row shows that every
+other row is orthogonal to $v$. The repeated rows themselves are
+orthogonal to $v$ by evenness. For $t=4$ or $6$, either $v$ or its
+complement has weight two. Every row is orthogonal to both, so the
+columns in those two positions coincide, a contradiction. Hence each
+nonconstant row pattern occurs at most once. Record its position or
+absence, with $m+1$ choices per pattern. One column then specifies all
+constant rows. Since $2^t\le64$ there are at most $LB_0$ surviving
+arrays with distinct columns.
+
+For $t=4$, a repeated column forces two equal pairs. All such terms
+are positive because the public phase cancels on each pair. The three
+pairings with two different values give at least $3L(L-1)$ arrays.
+Thus
+\begin{equation}
+ \E_F M_2(F)\ge \frac{3L(L-1)-LB_0}{L^2}\ge2.98.
+\end{equation}
+For six columns the fifteen complete pairings give at most $15L^3$
+arrays. Removing two equal columns preserves both parity constraints.
+If the remaining four columns are distinct there are at most
+$\binom62 L^2B_0$ possibilities before removal, counting the positions
+of the pair, its value, and the distinct four-column array. Including the
+all-distinct case yields
+\begin{equation}
+ \E_F M_3(F)\le 15+15B_0/L+B_0/L^2\le16.
+\end{equation}
+The formal proof uses a looser coefficient $35$ in the middle term
+by allowing extra choices of positions. Both estimates suffice.
+
+\subsection{Alternating forms and masked shifts}
+
+For a quadratic $q$ in $j$ bits,
+\begin{equation}
+ \left|2^{-j/2}\sum_x \chi(q(x))\right|^2\le|\ker B_q|.
+ \label{eq:gauss}
+\end{equation}
+Square the sum and pair a point with its translate. For each shift the
+inner sum is a linear character sum and vanishes unless the shift belongs
+to $\ker B_q$. The same bound holds after adding any affine function.
+
+For fixed $h\ne0$, the polar form of $\Delta_h F$ is the contraction
+of a uniform alternating trilinear form with $h$. Indeed the coefficients
+indexed by triples are precisely its independent entries. Extend $h$
+to a basis. A change of basis permutes the set of such forms. Entries
+with first index $h$ now give a uniform alternating matrix $J$ on
+the $(m-1)$-dimensional quotient by $\spn(h)$, and the full kernel has
+size $2|\ker J|$.
+
+For a uniform alternating matrix of size $d$, a fixed $j$-space lies in
+its kernel with probability $2^{-jd+j(j+1)/2}$. In a basis beginning
+with the space, count the independent upper-triangular entries forced to
+zero. Ordered pairs of vectors of span dimensions zero, one and two
+number at most $1,3\cdot2^d,2^{2d}$, respectively. Consequently
+$\E|\ker J|^2\le 1+6+8=15$. Equation~\eqref{eq:gauss} gives
+$\E_F D_F(h)^4\le4\cdot15=60$. Our definition removes $h=0$.
+
+When $a\ne0$, the controls inject into the quotient. Restricting to
+them yields a uniform alternating form of dimension $2p$.
+The expected number of ordered independent triples in its kernel is
+at most $2^6$ by the same fixed-space count. A kernel of size at least
+$2^{11}$ has at least $(2^{11}-1)(2^{11}-2)(2^{11}-4)$ such triples.
+The failure probability is therefore below $10^{-6}$. Adding $2^{-n}$
+for the shifts with $a=0$ gives $\E_F\rho_F\le10^{-5}$.
+Only terms involving controls enter the polar form on the controls,
+so the mask is common to phases with the same side information.
+
+
+\section{Exposing independent quadratic probes}
+\label{app:probe}
+
+\subsection{The two families}
+
+Split the random quadratics in Eq.~\eqref{eq:split} into two linear
+families, with $u,z\in\F^p$,
+\begin{equation}
+ U_u=\sum_{j=1}^p u_j q_j,\quad
+ Z_z=\sum_{j=1}^p z_j q_{p+j}.
+\end{equation}
+We use $u$ for the core family and $z$ for the offset. Fix $a\ne0$.
+In the sum for $D_F(a,b)$ take endpoints $(x+a,v)$ and $(x,v+b)$.
+Writing $P=\Delta_a f$ and $L_j=\Delta_a q_j$, their phase difference is
+\begin{align}
+ &P(x)+U_u(x)+Z_z(x)+v\cdot L(x)\nonumber\\
+ &\hspace{20mm}{}+ R(x+a,v)+R(x,v+b).
+\end{align}
+Each $L_j$ is affine. For a given $b=(u,z)$ put
+\begin{align}
+ \lambda_b(x)&=2^{-p}\sum_v \chi(\psi_b(x,v)),\nonumber\\
+ \psi_b(x,v)&=v\cdot L(x)+R(x+a,v)+R(x,v+b)
+\end{align}
+and set $\lambda_b$ identically to zero on a masked shift.
+The part of $\psi_b$ quadratic in $v$ is independent of $x$ and $L$.
+Indeed, taking a difference reduces degree by at least one, and
+$v\cdot L(x)$ is linear in $v$. Its polar matrix in $v$ is exactly the
+control restriction used to define the mask.
+
+Two estimates on the weight will be used separately. The nullity cutoff
+and Eq.~\eqref{eq:gauss} give $|\lambda_b(x)|\le2^5$. For fixed $v$ the
+phase $\psi_b(x,v)$ is affine in $x$ because $R$ has main degree at most
+one. Therefore
+\begin{equation}
+ \lambda_b(x)=\sum_t c_{bt}\chi(\ell_{bt}(x)),
+ \qquad \sum_t|c_{bt}|\le 2^p ,
+ \label{eq:weight}
+\end{equation}
+where each $\ell_{bt}$ is linear. One term for each of the $2^{2p}$
+values of $v$ suffices.
+
+For a pair $F,G$ with common side record let $P'=\Delta_a g$. For a
+fresh homogeneous square-free quadratic $Z$ define
+\begin{align}
+ A_{u,z}(P;Z)&=2^{-n/2}\sum_x\lambda_b(x)
+       \chi(P(x)+U_u(x)+Z(x)),\nonumber\\
+ K_z(Z)&=\E_u A_{u,z}(P;Z)A_{u,z}(P';Z).
+ \label{eq:test}
+\end{align}
+For the true offset, $K_z(Z_z)=K(a,z)$. Both factors use the same
+weight because the two phases share all coefficients involving controls.
+
+\subsection{Why one can freeze the test}
+
+The $L_j$ depend on the random quadratics. Conditioning on their values
+before drawing the offsets could destroy independence. Instead we take
+a union over records, freezing each possible test separately.
+
+Fix $R$ and the core family. Record $a$ and the two full derivatives
+$\Delta_{(a,0)}F,\Delta_{(a,0)}G$. A quadratic in $m$ bits is determined
+by its value at zero, values on coordinate vectors, and its full polar
+matrix. The record uses at most
+\begin{equation}
+ J=n+2(1+m+m^2)
+ \label{eq:record}
+\end{equation}
+bits. The restriction to $v=0$ determines $P,P'$. Subtracting that
+restriction and the known contribution from $R$ leaves $v\cdot L(x)$.
+Thus the record determines the entire function $Z\mapsto K_z(Z)$ for
+each $z$, including the cutoff, before we draw the offset family.
+We only need records realized by some pair with common side record
+and $\rank B_{P+P'}\ge100p$. A record can be tested on every fresh
+offset whether or not that offset would have generated the record.
+
+\blocktitle{Lemma 6 (one-offset moment)}
+Let
+\begin{equation}
+ s=2r^2,\qquad d_0=100r^4,\qquad t=10000r^2=p/2 .
+\end{equation}
+Outside a fraction at most $1/256$ of core families, for every pair
+$P,P'$ with $\rank B_{P+P'}\ge100p$, every fixed $z$, and every fixed
+family of weights satisfying the two bounds above,
+\begin{equation}
+ \E_Z |K_z(Z)|^s\le 2^{-d_0-s}.
+ \label{eq:moment}
+\end{equation}
+The expectation uses a uniform fresh homogeneous square-free quadratic,
+independent of the fixed test. The event on core families is independent
+of the choice of test.
+
+\heading{Proof of Lemma~5 given Lemma~6}
+By Markov's inequality at most a $2^{-d_0}$ fraction of the fresh
+offsets have $|K_z(Z)|\ge1/2$. Any subset of more than $2^p/12000$
+labels contains $t$ linearly independent labels, because $t+14\le p$.
+For such a list $z_1,\dots,z_t$, the offsets $Z_{z_i}$ are independent
+uniform quadratics. For each coefficient the evaluation map has rank
+$t$, and the coefficients are independent.
+
+A union over the records in Eq.~\eqref{eq:record} and ordered lists of
+labels bounds the failure probability conditional on a good core by
+\begin{equation}
+ 2^{J+pt-d_0t}\le 1/256 .
+\end{equation}
+Here $m<(r+1)^3\le8r^3$ and $d_0t=10^6r^6$.
+This balance explains the exponent in Theorem~1.
+The quadratic records cost order $m^2$ bits. Each fresh test contributes
+order $p^2$ bits to the negative exponent, and there are order $p$
+independent tests. Taking $p$ of order $m^{2/3}$ makes $p^3$ large enough
+to pay for the records while keeping the side cost $O(pm^2)=O(m^{8/3})$.
+Including bad core families gives failure probability at most
+$2/256<0.01$. The bound is uniform in the residual phase, so averaging
+over the remaining inputs proves the assertion. \doneproof
+
+\section{The moment and its row spaces}
+\label{app:moment}
+
+First enlarge the fresh quadratic $Z$ by an independent uniform
+linear form. Its probability of vanishing is $2^{-n}$. The original
+absolute moment is at most $2^n$ times the enlarged one. Since $s$ is
+even we can expand the ordinary $s$th power.
+
+\subsection{Orthogonality after averaging}
+
+The expansion has independent core labels $u_1,\ldots,u_s$ and two
+summation points for each label. Put these points in the columns of an
+$n\times2s$ matrix $X$ for this appendix. Their normalization is
+$2^{-ns}$. Averaging a linear coefficient forces the corresponding row
+to have even weight. Averaging a square-free quadratic coefficient
+forces the two distinct rows to have dot product zero. Together these
+conditions say that the row space is totally isotropic for the binary
+dot product, including the self-pairings. Its dimension is at most $s$.
+
+We need to sum over all matrices with this property while preserving
+cancellation. For each isotropic space $V$, replace the sum over
+matrices of exact row space $V$ by the sum over rows contained in
+$V$ minus the sums over all proper exact row spaces in $V$.
+Iterating gives a signed combination of containment sums.
+The sum of the absolute coefficients is at most $2^{10s^2}$.
+Indeed each term corresponds to a strict chain of subspaces. Every
+chain extends to a complete flag of the ambient $2s$-space. A flag is
+specified by an ordered basis, with at most $2^{4s^2}$ choices. Each
+flag has at most $2^{2s+1}$ subchains.
+
+Choose a generator matrix for one $V$ of dimension $d$, with columns
+$(v_i,w_i)_{i=1}^s$ in $\F^d$. Containment gives a unique free matrix
+$Y\in\F^{n\times d}$ with columns of $X$ given by $Yv_i,Yw_i$. No
+rank condition on $Y$ remains. Write $\lambda_i=\lambda_{(u_i,z)}$.
+The normalized contribution of this space is
+\begin{align}
+ &2^{-n(s-d)}\E_Y\left[\chi(\Phi(Y))
+        \prod_{i=1}^s\lambda_i(Yv_i)\lambda_i(Yw_i)\right],
+ \label{eq:contain}\\
+ \Phi(Y)&=\sum_i\big[(P+U_{u_i})(Yv_i)
+                  +(P'+U_{u_i})(Yw_i)\big].\nonumber
+\end{align}
+
+\subsection{Two exceptional cases}
+
+The product of weights has magnitude at most $2^{10s}$.
+For $d<0.99s$, Eq.~\eqref{eq:contain} is bounded in magnitude by
+$2^{10s-0.01ns}\le2^{-28ps}$ since $n\ge4000p$.
+
+For tuples of labels with rank below $0.99s$, use the trivial bound
+$2^{10s}$ per space. With $j=\lfloor0.99s\rfloor$, at most $2^{pj+js}$
+tuples occur. Record a padded list of $j$ basis labels and $s$ lists
+of $j$ coefficients. Thus their density is at most $2^{pj+js-ps}$.
+The remaining case has both $d$ and label rank at least $0.99s$.
+
+\subsection{Where the rank enters}
+
+Set $D=B_{P+P'}$ and $M_j=B_{q_j}$ for the core quadratics. Define
+\begin{align}
+ H_0&=\sum_i w_iw_i^{\mathsf T},\nonumber\\
+ A_j&=\sum_i(u_i)_j
+        (v_iv_i^{\mathsf T}+w_iw_i^{\mathsf T}).
+\end{align}
+Ordering the variables by columns of $Y$, the polar matrix of $\Phi$ is
+\begin{equation}
+ \calM=H_0\otimes D+\sum_{j=1}^p A_j\otimes M_j .
+ \label{eq:pencil}
+\end{equation}
+In fact the contribution of $P$ common to both slots cancels because
+$\sum_i(v_iv_i^{\mathsf T}+w_iw_i^{\mathsf T})=0$ by isotropy of $V$.
+The residual term on the second slots is $H_0\otimes D$.
+
+Expand the weights using Eq.~\eqref{eq:weight}. Each added character is
+linear in $Y$, so the polar matrix is unchanged. The absolute coefficient
+sum is at most $2^{2ps}$. By Eq.~\eqref{eq:gauss}, the magnitude of
+Eq.~\eqref{eq:contain} is at most
+\begin{equation}
+ 2^{-n(s-d)+2ps-\rank(\calM)/2}.
+ \label{eq:rankcost}
+\end{equation}
+We next show that, except for the allowed core failure event,
+$\rank(\calM)\ge60ps$ simultaneously for every $D$ of rank at least
+$100p$ and every remaining tuple and subspace.
+
+
+\section{A rank bound uniform in the phase difference}
+\label{app:rank}
+
+The difficulty in Eq.~\eqref{eq:pencil} is that $D$ may be chosen
+after the random matrices. A union bound over $D$ would be too costly.
+According to the dimension of the space spanned by the $v_i+w_i$,
+we restrict the slot coordinates to remove either all the random terms
+or the entire $D$ term.
+
+\subsection{Few independent slot differences}
+
+Suppose $\dim\spn\{v_i+w_i\}<0.15s$. Restrict to their common
+annihilator, of dimension $e\ge0.84s$, with basis matrix $J_0$ of size
+$d\times e$. Then $J_0^{\mathsf T}v_i=J_0^{\mathsf T}w_i$, so all
+$J_0^{\mathsf T}A_jJ_0$ vanish. The restriction of $H_0$ is
+$BB^{\mathsf T}$ for $B$ with columns $J_0^{\mathsf T}w_i$.
+The columns span $\F^e$ since the original paired columns span $\F^d$.
+The rank inequality for a product gives
+$\rank(BB^{\mathsf T})\ge2e-s\ge0.68s$.
+Since $\rank D\ge100p$, the restricted matrix has rank at least
+$68ps$. This proves the required lower bound for every core family.
+
+\subsection{Many independent slot differences}
+
+Suppose instead $\dim\spn\{v_i+w_i\}\ge0.15s$. The diagonal of
+$vv^{\mathsf T}$ is $v$ in characteristic two. Thus the matrix with
+columns $\operatorname{diag}(A_j)$ is the product of the matrix with
+columns $v_i+w_i$ and the $s\times p$ matrix of labels. Its rank is at
+least $0.15s+0.99s-s=0.14s$.
+The functions $x\mapsto x^{\mathsf T}A_jx$ are linear over $\F$.
+On a complement of their common kernel they separate all vectors.
+
+Within that complement take a subspace of dimension $l\ge0.06s$
+on which $H_0$ vanishes as a bilinear form. To see existence, first
+pass to the kernel of $x\mapsto x^{\mathsf T}H_0x$, losing at most
+one dimension. The remaining form is alternating. Splitting off
+hyperbolic pairs and taking one vector from each pair together with the
+radical gives a totally isotropic subspace of at least half the remaining
+dimension. Here $(0.14s-1)/2\ge0.06s$ since $s\ge50$.
+Fix the subspace using only $V$ and the labels.
+Write $C_j$ for the restricted matrices $A_j$. The diagonal functionals
+still separate vectors and the term involving $D$ has vanished.
+
+Let $b=2000p$, so $2b\le n$. For each $M_j$, use rows $1,\ldots,b$ and
+columns $b+1,\ldots,2b$. The blocks $R_j$ obtained this way are
+independent uniform $b\times b$ binary matrices. Indeed each entry comes
+from a different square-free coefficient in a random core quadratic.
+A submatrix of the restricted polar matrix, up to reordering, is
+\begin{equation}
+ B_*=\sum_{j=1}^p R_j\otimes C_j .
+\end{equation}
+For a fixed test vector $(x_1,\ldots,x_b)$ with $x_i\in\F^l$, let
+$K=\spn\{x_i\}$ and $L_K=\sum_j C_jK$.
+Each output block is the sum of independent uniform bits times the
+vectors $C_jx_i$. It is uniform in $L_K$, independently for distinct
+output blocks. The probability that this test vector is killed equals
+$2^{-b\dim L_K}$.
+
+The crucial inequality is $\dim L_K\ge\dim K$. Indeed,
+$x\in K\cap L_K^\perp$ would give $x^{\mathsf T}C_jx=0$ for every $j$,
+forcing $x=0$. At most $2^{b\dim K}$ test vectors have a given span
+$K$. Summing the preceding probabilities and encoding each possible
+$K$ by a padded basis gives
+\begin{equation}
+ \E|\ker B_*|\le\sum_{K\le\F^l}2^{b(\dim K-\dim L_K)}
+ \le2^{l^2}.
+\end{equation}
+Failure of rank $60ps$ forces a kernel larger than $2^{bl-60ps}$.
+Since $bl\ge120ps$ and $l\le s$, Markov's inequality bounds the
+failure probability by $2^{s^2-60ps}$. A union over $2^{ps}$ tuples
+and at most $2^{4s^2}$ spaces $V$ costs at most
+\begin{equation}
+ 2^{ps+5s^2-60ps}\le1/256 .
+\end{equation}
+The same event works for all $D$ with $\rank D\ge100p$ and all admissible weights.
+
+\subsection{Completion of Lemma 6}
+
+For a good core Eq.~\eqref{eq:rankcost} is at most $2^{-28ps}$.
+Combine the exceptional label count and small-space estimate of
+Appendix~\ref{app:moment}. Restoring the cost $2^n$ of removing
+the auxiliary linear form and the containment cost gives
+\begin{align}
+ \E_Z|K_z(Z)|^s
+ &\le 2^{n+10s^2}\left(2^{10s+pj+js-ps}+2^{-28ps}\right).
+\end{align}
+Each term including the prefactor is at most $2^{-d_0-s-1}$. The
+two needed inequalities are
+\begin{align}
+ n+10s^2+10s+pj+js+d_0+s+1&\le ps,\nonumber\\
+ n+10s^2+d_0+s+1&\le28ps .
+\end{align}
+Indeed $ps-pj\ge400r^4$, $10s^2+js\le44r^4$, $d_0=100r^4$,
+$n\le8r^3$ and $r\ge10^8$. This proves Eq.~\eqref{eq:moment},
+completing the proof of the uniform probe bound and Theorem~1.
+\doneproof
+
+\section{Formal verification and reproducibility}
+\label{app:lean}
+
+The accompanying Lean~4 project~\cite{repo} starts from an arbitrary finite
+wire type. It places one input bit on each three-element subset, includes
+arbitrary fixed constant, linear and quadratic terms, and defines the
+probability of each word by the squared sum in Eq.~\eqref{eq:law}.
+Relabeling transports the internal split into main and control coordinates
+without a partition hypothesis in the public theorem. The formal
+conclusion is
+\begin{equation}
+ \big(\max\{N-k,0\}\big)^3\le4100000^3\,m^8 .
+\end{equation}
+This integer formulation avoids rounding fractional powers. The decoder
+may even be a real-valued function under the stated half-$\ell_1$ criterion.
+
+The public interface is \texttt{GP.Nonlinear.Publication}.
+In that namespace,
+\texttt{price\_tv} proves Theorem~1, \texttt{price\_cover} proves
+Corollary~2, and \texttt{price\_program} proves Eq.~\eqref{eq:program}.
+Separate declarations cover the leading rate, randomized storage, and
+expected length. The finite packing implication in
+\texttt{packing\_ten\_bits} takes the counts and separation
+as hypotheses. The exact integer enumeration in \texttt{five\_qubits.py}
+checks these hypotheses independently. The continuous-gate application
+uses the analytic net argument in the text.
+
+Lean~4.19.0 with Mathlib v4.19.0 compiled all 45 proof modules from
+source. The transitive audit over 779 theorem declarations, including
+generated declarations, found only \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. The project includes
+the audit source, its transcript and instructions for a clean rebuild.
+
+\begin{thebibliography}{10}
+\bibitem{query} K.~Huang, \href{https://github.com/huckstar/Quantum-Geometric-Prices/tree/a4a0ac27406ab402040637d79078f185fead4232}{Sharp Classical Query Bounds for Sampling from Random Cubic IQP Circuits}, manuscript (2026), Theorem 1 and Appendix H.
+\bibitem{knill} E.~Knill, Approximation by quantum circuits, \arx{quant-ph/9508006} (1995).
+\bibitem{bms} M.~J.~Bremner, A.~Montanaro, and D.~J.~Shepherd, Average-case complexity versus approximate simulation of commuting quantum computations, \href{https://doi.org/10.1103/PhysRevLett.117.080501}{Phys. Rev. Lett. \textbf{117}, 080501 (2016)}.
+\bibitem{choili} C.~F.~Choi and C.~T.~Li, Multiple-output channel simulation and lossy compression of probability distributions, \arx{2105.01045} (2021).
+\bibitem{phase} S.~Arunachalam, S.~Bravyi, A.~Dutt, and T.~J.~Yoder, Optimal algorithms for learning quantum phase states, \arx{2208.07851} (2022).
+\bibitem{chen} C.-F.~Chen, J.~Haah, J.~Haferkamp, Y.~Liu, T.~Metger, and X.~Tan, Incompressibility and spectral gaps of random circuits, in \emph{Proc. 66th IEEE FOCS} (2025), pp.~1304--1312, \arx{2406.07478}.
+\bibitem{tensor} K.~Khoruzhii, P.~Gel{\ss}, and S.~Pokutta, Tensor decomposition for non-Clifford gate minimization, \arx{2602.15285} (2026).
+\bibitem{cao} C.~Cao and J.~Eisert, Measurement-driven quantum advantages in shallow circuits, \href{https://arxiv.org/abs/2505.04705}{Phys. Rev. Lett. \textbf{136}, 080601 (2026)}.
+\bibitem{repo} K.~Huang, \href{https://github.com/huckstar/Quantum-Geometric-Prices/tree/main/iqp-compression}{Classical incompressibility of random cubic IQP output distributions}, manuscript, Lean sources and verification record (2026).
+\end{thebibliography}
+
+\noindent\textbf{Author.} Kaixin Huang (sole author).\par
+\noindent\textbf{Use of AI.} OpenAI's ChatGPT and Codex assisted with developing and checking the mathematical arguments, drafting and revising the manuscript, preparing the figure and enumeration, and writing and testing the Lean~4 formalization. Appendix~\ref{app:lean} specifies the scope of the formal checks.
+\end{document}

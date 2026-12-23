@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "For the IQP compression result, cite the manuscript below. For the one-shot query theorem, cite the companion manuscript linked in the README."
+title: "Quantum Geometric Prices — IQP sampling and classical compression"
+type: software
+authors:
+  - family-names: Huang
+    given-names: Kaixin
+repository-code: "https://github.com/huckstar/Quantum-Geometric-Prices"
+keywords:
+  - IQP circuits
+  - quantum sampling
+  - classical compression
+  - total variation distance
+  - query complexity
+  - Lean 4
+  - formal verification
+preferred-citation:
+  type: unpublished
+  title: "Classical Incompressibility of Random Cubic IQP Output Distributions"
+  authors:
+    - family-names: Huang
+      given-names: Kaixin
+  year: 2026
+  month: 12
+  notes: "Research manuscript with Lean 4 formalization"
+  url: "https://github.com/huckstar/Quantum-Geometric-Prices/tree/main/iqp-compression"

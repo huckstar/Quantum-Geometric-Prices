@@ -4,6 +4,8 @@
 
 [Paper (PDF)](IQP_Sampling.pdf) · [Lean 4 proofs and reproduction instructions](Lean/) · [Theorem index](Lean/theorems.tsv)
 
+**Companion result** · [Classical Incompressibility of Random Cubic IQP Output Distributions](../iqp-compression/) allows arbitrary nonlinear preprocessing and asks how many bits a reusable sampler must store. The present paper measures queries for one sample. [Compare both results](../README.md).
+
 How many input coefficients can a classical sampler leave unread on every run while producing one sample from a random cubic IQP circuit? At 1% mean total variation error, the optimal saving for a single layer is
 
 $$
