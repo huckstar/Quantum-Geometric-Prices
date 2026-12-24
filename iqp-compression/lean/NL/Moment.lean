@@ -80,8 +80,8 @@ structure Budget (n p s d : ℕ) : Prop where
   ev : Even s
   big : 4000*p ≤ n
   pos : 1 ≤ p
-  labels : n+10*s^2+10*s+p*(99*s/100)+(99*s/100)*s+d+s+1 ≤ p*s
-  rows : n+10*s^2+d+s+1 ≤ 28*p*s
+  labels : n+10*s^2+10*s+p*(99*s/100)+(99*s/100)*s+d+8*s+1 ≤ p*s
+  rows : n+10*s^2+d+8*s+1 ≤ 28*p*s
 
 theorem one_offset {M : Core n p} {P : PairQ n} {W : Weight n p}
     (hb : Budget n p s d)
@@ -91,7 +91,7 @@ theorem one_offset {M : Core n p} {P : PairQ n} {W : Weight n p}
       Isotropic V → 99*s ≤ 100 * finrank (ZMod 2) V →
       |∑ X : Fin n → V, rowIntegrand M P W u (fun i => (X i).val)| * 2^(28*p*s)
         ≤ (2:ℝ)^(n*s)) :
-    (∑ A : Offset n, |probeK M P W (offDiag A)|^s) * 2^(d+s) ≤ Fintype.card (Offset n) := by
+    (∑ A : Offset n, |probeK M P W (offDiag A)|^s) * 2^(d+8*s) ≤ Fintype.card (Offset n) := by
   let T (u : Fin s → CDir p) := ∑ X : Rows n s,
     if RowsOrthogonal X then rowIntegrand M P W u X else 0
   let B : ℝ := (2:ℝ)^(10*s^2) * 2^(n*s+10*s)
@@ -128,17 +128,17 @@ theorem one_offset {M : Core n p} {P : PairQ n} {W : Weight n p}
       _ ≤ _ := by
         gcongr
         exact_mod_cast low_count p s
-  have hnum : (∑ u, T u) * 2^(n+d+s) ≤ (2:ℝ)^(n*s) * 2^(p*s) := by
+  have hnum : (∑ u, T u) * 2^(n+d+8*s) ≤ (2:ℝ)^(n*s) * 2^(p*s) := by
     apply (mul_le_mul_of_nonneg_right hsum (by positivity)).trans
     rw [add_mul]
     let D := (2:ℝ)^(n*s) * 2^(p*s)
-    have h1 : (2:ℝ)^(p*(99*s/100)+(99*s/100)*s) * B * 2^(n+d+s) * 2 ≤ D := by
+    have h1 : (2:ℝ)^(p*(99*s/100)+(99*s/100)*s) * B * 2^(n+d+8*s) * 2 ≤ D := by
       unfold B D
       rw [← pow_add, ← pow_add, ← pow_add, ← pow_succ, ← pow_add]
       apply pow_le_pow_right₀ (by norm_num)
       have := hb.labels
       omega
-    have h2 : (2:ℝ)^(p*s) * C * 2^(n+d+s) * 2 ≤ D := by
+    have h2 : (2:ℝ)^(p*s) * C * 2^(n+d+8*s) * 2 ≤ D := by
       unfold C D
       rw [← mul_div_assoc, ← mul_div_assoc, div_mul_eq_mul_div, div_mul_eq_mul_div,
         div_le_iff₀ (by positivity)]
@@ -148,7 +148,7 @@ theorem one_offset {M : Core n p} {P : PairQ n} {W : Weight n p}
       omega
     change _ ≤ D
     linarith only [h1,h2]
-  have hav : uavg (fun A : Offset n => (probeK M P W A)^s) * 2^(n+d+s) ≤ 1 := by
+  have hav : uavg (fun A : Offset n => (probeK M P W A)^s) * 2^(n+d+8*s) ≤ 1 := by
     rw [offset_expansion,div_mul_eq_mul_div,div_le_iff₀ (by positivity), one_mul]
     exact hnum
   have hh := no_diagonal (fun A => |probeK M P W A|^s) (fun _ => by positivity)

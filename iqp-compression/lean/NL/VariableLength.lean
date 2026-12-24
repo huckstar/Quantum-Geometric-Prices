@@ -104,17 +104,17 @@ variable {n p : ℕ}
 hypotheses on the ensemble. -/
 theorem finite_mean_price (b : Public n p) (bad : BadMask n p)
     (hm : ∀ x y, cubicSide x = cubicSide y → bad x = bad y)
-    (h2 : 298/100 ≤ uavg (fun x => uavg (fun i => law b x i ^ 2)))
-    (h3 : uavg (fun x => uavg (fun i => law b x i ^ 3)) ≤ 16)
+    (h2 : 2999/1000 ≤ uavg (fun x => uavg (fun i => law b x i ^ 2)))
+    (h3 : uavg (fun x => uavg (fun i => law b x i ^ 3)) ≤ 1501/100)
     (h4 : uavg (fun x => uavg (fun h => offDeriv (cubicPhase b x) h ^ 4)) ≤ 60)
     (hb : uavg (fun x => frac (bad x)) ≤ 1/100000)
     (G : Finset (CInput n p)) (hg : 99 * Fintype.card (CInput n p) ≤ 100 * G.card)
     (hp : ∀ x ∈ G, ProbeOK b bad x)
     (encode : CInput n p → List Bool) (Q : List Bool → CPoint n p → ℝ)
-    (he : uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/100) :
+    (he : uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/10) :
     (((n+2*p).choose 3 : ℕ) : ℝ) ≤ 200 * uavg (fun x => ((encode x).length : ℝ)) +
       ((2*p*(n+2*p)^2 + (n^2+200*p*n^2+12*n+12*n^2) : ℕ) : ℝ) + 8 := by
-  let L := G.filter fun x => 2 ≤ phaseScore b bad x (Q (encode x))
+  let L := G.filter fun x => 27/25 ≤ phaseScore b bad x (Q (encode x))
   have hL : Fintype.card (CInput n p) ≤ 100 * L.card :=
     score_large (law b) (Q ∘ encode) (fun x => offDeriv (cubicPhase b x)) bad
       (fun _ => cubicWalsh_nonneg _) (fun _ => cubicWalsh_normalized _) h2 h3 h4 hb he G hg

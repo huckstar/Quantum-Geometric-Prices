@@ -47,7 +47,7 @@ lemma sum_four (b : CPoint n p → ZMod 2) :
 
 lemma lower_real (m e a d y : ℝ) (hm : 1 ≤ m) (he : 1 ≤ e) (hs : 10000 * e ≤ m)
     (ha : 3*m^2 ≤ a + 3*m) (hd : d ≤ m * e) (hy : -d ≤ y) :
-    298/100 ≤ (a+y)/m^2 := by
+    2999/1000 ≤ (a+y)/m^2 := by
   have hpos : 0 < m := lt_of_lt_of_le zero_lt_one hm
   rw [le_div_iff₀ (pow_pos hpos _)]
   linarith only [ha,hd,hy,mul_le_mul_of_nonneg_left hs hpos.le,
@@ -55,7 +55,7 @@ lemma lower_real (m e a d y : ℝ) (hm : 1 ≤ m) (he : 1 ≤ e) (hs : 10000 * e
 
 lemma upper_real (m e y : ℝ) (hm : 1 ≤ m) (he : 1 ≤ e) (hs : 10000 * e ≤ m)
     (hy : y ≤ 15*m^3 + 35*m^2*e + m*e) :
-    y/m^3 ≤ 16 := by
+    y/m^3 ≤ 1501/100 := by
   have hpos : 0 < m := lt_of_lt_of_le zero_lt_one hm
   have he' : 0 ≤ e := by linarith
   have hme : m*e ≤ m^2*e := by
@@ -71,10 +71,10 @@ open Rows in
 is completely arbitrary and fixed independently of the random cubic input. -/
 theorem cubic_moments {n p : ℕ} (b : CPoint n p → ZMod 2)
     (hsize : 10000 * (n+2*p+1)^64 ≤ 2^(n+2*p)) :
-    (298/100 : ℝ) ≤ uavg (fun X : CInput n p =>
+    (2999/1000 : ℝ) ≤ uavg (fun X : CInput n p =>
       uavg (fun y => (cubicWalsh (cubicPhase b X) y)^2)) ∧
     uavg (fun X : CInput n p =>
-      uavg (fun y => (cubicWalsh (cubicPhase b X) y)^3)) ≤ 16 := by
+      uavg (fun y => (cubicWalsh (cubicPhase b X) y)^3)) ≤ 1501/100 := by
   have hm : (1:ℝ) ≤ (Fintype.card (CPoint n p) : ℝ) := by
     exact_mod_cast (show 1 ≤ Fintype.card (CPoint n p) from Fintype.card_pos)
   have he : (1:ℝ) ≤ ((n+2*p+1 : ℕ) : ℝ)^64 := by

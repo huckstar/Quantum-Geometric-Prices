@@ -135,21 +135,21 @@ theorem uniform_offset_bound (ht : t + 14 ≤ p)
 omit [AddCommGroup R] [Module (ZMod 2) R] [DecidableEq R] in
 /-- A one-offset moment controls the size of its exceptional set. -/
 theorem moment_bad {s d : ℕ} (K : R → ℝ)
-    (hu : (∑ r, |K r| ^ s) * 2^(d+s) ≤ Fintype.card R) :
-    (univ.filter (fun r => 1/2 ≤ |K r|)).card * 2^d ≤ Fintype.card R := by
+    (hu : (∑ r, |K r| ^ s) * 2^(d+8*s) ≤ Fintype.card R) :
+    (univ.filter (fun r => 1/256 ≤ |K r|)).card * 2^d ≤ Fintype.card R := by
   classical
-  let E := univ.filter (fun r => 1/2 ≤ |K r|)
-  have hv : (E.card : ℝ) * 2^d ≤ (∑ r, |K r| ^ s) * 2^(d+s) := by
+  let E := univ.filter (fun r => 1/256 ≤ |K r|)
+  have hv : (E.card : ℝ) * 2^d ≤ (∑ r, |K r| ^ s) * 2^(d+8*s) := by
     calc
       _ = ∑ _r ∈ E, (2:ℝ)^d := by simp
-      _ ≤ ∑ r ∈ E, |K r| ^ s * 2^(d+s) := by
+      _ ≤ ∑ r ∈ E, |K r| ^ s * 2^(d+8*s) := by
         apply sum_le_sum
         intro r hr
         have hkr := (mem_filter.mp hr).2
-        have h2 : 1 ≤ |K r| * 2 := by linarith
+        have h2 : 1 ≤ |K r| * (2:ℝ)^8 := by linarith
         have h3 := one_le_pow₀ h2 (n := s)
         rw [mul_pow] at h3
-        rw [pow_add, mul_comm ((2:ℝ)^d), ← mul_assoc]
+        rw [pow_add, pow_mul (2:ℝ) 8 s, mul_comm ((2:ℝ)^d), ← mul_assoc]
         exact le_mul_of_one_le_left (by positivity) h3
       _ ≤ _ := by
         rw [← sum_mul]

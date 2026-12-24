@@ -141,11 +141,11 @@ variable {Z : Type v} [Fintype Z] {k : ℕ}
 /-- Near-full description length for arbitrary nonlinear stored messages.
 The input is uniform over all binary cubic coefficient tables. Each message
 selects one output law. The decoder can be an arbitrary real-valued table. -/
-theorem price_tv (hm : 100000000^3 ≤ Fintype.card ι)
+theorem price_tv (hm : 250*100000^3 ≤ Fintype.card ι)
     (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽) (encode : Input ι → Z)
     (decode : Z → Word ι → ℝ) (hz : Fintype.card Z ≤ 2^k)
-    (he : uavg (fun X => (∑ y, |pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1/100) :
-    ((Fintype.card ι).choose 3 - k)^3 ≤ 4100000^3 * (Fintype.card ι)^8 := by
+    (he : uavg (fun X => (∑ y, |pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1/10) :
+    ((Fintype.card ι).choose 3 - k)^3 ≤ 22000^3 * (Fintype.card ι)^8 := by
   obtain ⟨n,p,hpart,h⟩ := nonlinear_price_tv.{v} (Fintype.card ι) hm
   let e : CSite n p ≃ ι := Fintype.equivOfCardEq ((card_cSite n p).trans hpart)
   apply h (fixed e c L Q) (fixed_public e c L Q)
@@ -156,12 +156,12 @@ theorem price_tv (hm : 100000000^3 ≤ Fintype.card ι)
 
 /-- Arbitrary randomization of the stored message, with TV measured for
 each resulting law before averaging over messages. -/
-theorem price_randomized (hm : 100000000^3 ≤ Fintype.card ι)
+theorem price_randomized (hm : 250*100000^3 ≤ Fintype.card ι)
     (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽) (w : Input ι → Z → ℝ)
     (decode : Z → Word ι → ℝ) (hw : ∀ X z, 0 ≤ w X z) (hn : ∀ X, ∑ z, w X z = 1)
     (hz : Fintype.card Z ≤ 2^k)
-    (he : uavg (fun X => ∑ z, w X z * ((∑ y, |pmf c L Q X y - decode z y|) / 2)) ≤ 1/100) :
-    ((Fintype.card ι).choose 3 - k)^3 ≤ 4100000^3 * (Fintype.card ι)^8 := by
+    (he : uavg (fun X => ∑ z, w X z * ((∑ y, |pmf c L Q X y - decode z y|) / 2)) ≤ 1/10) :
+    ((Fintype.card ι).choose 3 - k)^3 ≤ 22000^3 * (Fintype.card ι)^8 := by
   obtain ⟨f,hf⟩ := deterministic_choice (fun X z => (∑ y, |pmf c L Q X y - decode z y|) / 2)
     w hw hn
   exact price_tv hm c L Q f decode hz ((uavg_mono hf).trans he)
@@ -169,22 +169,22 @@ theorem price_randomized (hm : 100000000^3 ≤ Fintype.card ι)
 /-- A fixed interpreter with g instructions from a finite alphabet. Each
 instruction includes all wire addresses and parameters supplied to it. -/
 theorem price_program {I : Type v} [Fintype I] {g w : ℕ}
-    (hm : 100000000^3 ≤ Fintype.card ι) (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽)
+    (hm : 250*100000^3 ≤ Fintype.card ι) (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽)
     (compile : Input ι → Fin g → I) (run : (Fin g → I) → Word ι → ℝ)
     (hi : Fintype.card I ≤ 2^w)
-    (he : uavg (fun X => (∑ y, |pmf c L Q X y - run (compile X) y|) / 2) ≤ 1/100) :
-    ((Fintype.card ι).choose 3 - w*g)^3 ≤ 4100000^3 * (Fintype.card ι)^8 := by
+    (he : uavg (fun X => (∑ y, |pmf c L Q X y - run (compile X) y|) / 2) ≤ 1/10) :
+    ((Fintype.card ι).choose 3 - w*g)^3 ≤ 22000^3 * (Fintype.card ι)^8 := by
   apply price_tv hm c L Q compile run _ he
   rw [Fintype.card_fun, Fintype.card_fin, pow_mul]
   exact Nat.pow_le_pow_left hi _
 
 /-- Every fixed fraction A/(A+1) of the original number of independent
 cubic bits is necessary beyond an explicit size. -/
-theorem price_rate (A : ℕ) (hm : 100000000^3 ≤ Fintype.card ι)
-    (ha : (24*(A+1)*4100000)^3 ≤ Fintype.card ι)
+theorem price_rate (A : ℕ) (hm : 250*100000^3 ≤ Fintype.card ι)
+    (ha : (24*(A+1)*22000)^3 ≤ Fintype.card ι)
     (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽) (encode : Input ι → Z)
     (decode : Z → Word ι → ℝ) (hz : Fintype.card Z ≤ 2^k)
-    (he : uavg (fun X => (∑ y, |pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1/100) :
+    (he : uavg (fun X => (∑ y, |pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1/10) :
     A * (Fintype.card ι).choose 3 ≤ (A+1)*k :=
   Parameters.leading_rate_gap A (by omega) ha (price_tv hm c L Q encode decode hz he)
 
@@ -192,13 +192,13 @@ theorem price_rate (A : ℕ) (hm : 100000000^3 ≤ Fintype.card ι)
 /-- A linear lower bound on mean description length, valid even when the
 binary words need not be prefix-free. The positive part is cubed to express
 the same explicit lower-order term without a rounding convention. -/
-theorem price_variable (hm : 100000000^3 ≤ Fintype.card ι)
+theorem price_variable (hm : 250*100000^3 ≤ Fintype.card ι)
     (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽) (encode : Input ι → List Bool)
     (decode : List Bool → Word ι → ℝ)
-    (he : uavg (fun X => (∑ y, |pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1/100) :
+    (he : uavg (fun X => (∑ y, |pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1/10) :
     (max 0 ((((Fintype.card ι).choose 3 : ℕ) : ℝ) -
       200 * uavg (fun X => ((encode X).length : ℝ)) - 1))^3 ≤
-      (4100000:ℝ)^3 * (Fintype.card ι : ℝ)^8 := by
+      (22000:ℝ)^3 * (Fintype.card ι : ℝ)^8 := by
   obtain ⟨n,p,H,hpart,hH,h⟩ := nonlinear_price_variable (Fintype.card ι) hm
   let e : CSite n p ≃ ι := Fintype.equivOfCardEq ((card_cSite n p).trans hpart)
   have hd := h (fixed e c L Q) (fixed_public e c L Q)
@@ -209,20 +209,20 @@ theorem price_variable (hm : 100000000^3 ≤ Fintype.card ι)
   have hm' : uavg (fun X => ((encode (input e X)).length : ℝ)) =
       uavg (fun X => ((encode X).length : ℝ)) := avg_relabel (input e) _ _ (fun _ => rfl)
   rw [hm'] at hd
-  have hH' : ((H:ℝ)+7)^3 ≤ (4100000:ℝ)^3 * (Fintype.card ι : ℝ)^8 := by exact_mod_cast hH
+  have hH' : ((H:ℝ)+7)^3 ≤ (22000:ℝ)^3 * (Fintype.card ι : ℝ)^8 := by exact_mod_cast hH
   refine le_trans (pow_le_pow_left₀ (le_max_left 0 _) ?_ 3) hH'
   exact max_le (by positivity) (by linarith only [hd])
 
 
 /-- A dictionary approximating the fitted output laws must pay the same
 price after allocating part of the TV budget to the dictionary error. -/
-theorem price_net {ε η : ℝ} (hm : 100000000^3 ≤ Fintype.card ι)
+theorem price_net {ε η : ℝ} (hm : 250*100000^3 ≤ Fintype.card ι)
     (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽)
     (A : Input ι → Word ι → ℝ) (dictionary : Z → Word ι → ℝ)
-    (hz : Fintype.card Z ≤ 2^k) (hbudget : ε + η ≤ 1/100)
+    (hz : Fintype.card Z ≤ 2^k) (hbudget : ε + η ≤ 1/10)
     (hfit : uavg (fun X => (∑ y, |pmf c L Q X y - A X y|) / 2) ≤ ε)
     (hnet : ∀ X, ∃ z, (∑ y, |A X y - dictionary z y|) / 2 ≤ η) :
-    ((Fintype.card ι).choose 3 - k)^3 ≤ 4100000^3 * (Fintype.card ι)^8 := by
+    ((Fintype.card ι).choose 3 - k)^3 ≤ 22000^3 * (Fintype.card ι)^8 := by
   choose encode henc using hnet
   apply price_tv hm c L Q encode dictionary hz
   calc
@@ -233,20 +233,20 @@ theorem price_net {ε η : ℝ} (hm : 100000000^3 ≤ Fintype.card ι)
         abs_sub_le (pmf c L Q X y) (A X y) (dictionary (encode X) y))
       rw [sum_add_distrib] at htri
       linarith only [htri,henc X]
-    _ ≤ 1/100 := by
+    _ ≤ 1/10 := by
       rw [uavg_add, uavg_const]
       exact (add_le_add_right hfit η).trans hbudget
 
 /-- A covering-number lower bound for an arbitrary model family. Its
 parameter set Ω may be infinite. Only the covering dictionary is finite.
 The dictionary centers need not themselves be members of the family. -/
-theorem price_cover {Ω : Type*} {ε η : ℝ} (hm : 100000000^3 ≤ Fintype.card ι)
+theorem price_cover {Ω : Type*} {ε η : ℝ} (hm : 250*100000^3 ≤ Fintype.card ι)
     (c : 𝔽) (L : ι → 𝔽) (Q : ι × ι → 𝔽)
     (model : Ω → Word ι → ℝ) (fit : Input ι → Ω) (dictionary : Z → Word ι → ℝ)
-    (hz : Fintype.card Z ≤ 2^k) (hbudget : ε + η ≤ 1/100)
+    (hz : Fintype.card Z ≤ 2^k) (hbudget : ε + η ≤ 1/10)
     (hfit : uavg (fun X => (∑ y, |pmf c L Q X y - model (fit X) y|) / 2) ≤ ε)
     (hcover : ∀ ω, ∃ z, (∑ y, |model ω y - dictionary z y|) / 2 ≤ η) :
-    ((Fintype.card ι).choose 3 - k)^3 ≤ 4100000^3 * (Fintype.card ι)^8 :=
+    ((Fintype.card ι).choose 3 - k)^3 ≤ 22000^3 * (Fintype.card ι)^8 :=
   price_net hm c L Q (model ∘ fit) dictionary hz hbudget hfit (fun X => hcover (fit X))
 
 end

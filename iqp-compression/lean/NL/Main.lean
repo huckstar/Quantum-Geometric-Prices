@@ -68,7 +68,7 @@ theorem nonlinear_price {n p s d t k : ℕ} {Z : Type u} [Fintype Z]
     (hcut : p*s+5*s^2+8 ≤ 60*p*s) (ht : t+14 ≤ p)
     (hd : n+2*(1+(n+2*p)+(n+2*p)^2)+p*t+8 ≤ d*t)
     (encode : CInput n p → Z) (Q : Z → CPoint n p → ℝ) (hz : Fintype.card Z ≤ 2^k)
-    (he : uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/100) :
+    (he : uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/10) :
     (n+2*p).choose 3 ≤ k + 2*p*(n+2*p)^2 + (n^2+200*p*n^2+12*n+12*n^2) + 7 := by
   letI := drawFintype n p
   obtain ⟨G,hg,hprobe⟩ := coverage n p (ProbeOK b SpectralCubic.bad)
@@ -82,13 +82,13 @@ theorem nonlinear_price {n p s d t k : ℕ} {Z : Type u} [Fintype Z]
 
 /-- For every sufficiently large number of qubits, choose the coordinate
 partition once, before the public phase, code alphabet, encoder and decoder. -/
-theorem nonlinear_price_large (m : ℕ) (hm : 100000000^3 ≤ m) :
+theorem nonlinear_price_large (m : ℕ) (hm : 250*100000^3 ≤ m) :
     ∃ n p : ℕ, n+2*p = m ∧
     ∀ (b : CPoint n p → ZMod 2), SpectralCubic.Public b →
     ∀ {Z : Type u} [Fintype Z] {k : ℕ} (encode : CInput n p → Z) (Q : Z → CPoint n p → ℝ),
       Fintype.card Z ≤ 2^k →
-      uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/100 →
-      (m.choose 3 - k)^3 ≤ 4100000^3*m^8 := by
+      uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/10 →
+      (m.choose 3 - k)^3 ≤ 22000^3*m^8 := by
   obtain ⟨n,p,s,d,t,hpart,hsize,hn,hbudget,hs,hcut,ht,hd,hover⟩ := Parameters.exists_large m hm
   refine ⟨n,p,hpart,?_⟩
   intro b hb Z inst k encode Q hz he
@@ -100,13 +100,13 @@ theorem nonlinear_price_large (m : ℕ) (hm : 100000000^3 ≤ m) :
   omega
 
 /-- The same price in standard probability mass and total variation notation. -/
-theorem nonlinear_price_tv (m : ℕ) (hm : 100000000^3 ≤ m) :
+theorem nonlinear_price_tv (m : ℕ) (hm : 250*100000^3 ≤ m) :
     ∃ n p : ℕ, n+2*p = m ∧
     ∀ (b : CPoint n p → ZMod 2), SpectralCubic.Public b →
     ∀ {Z : Type u} [Fintype Z] {k : ℕ} (encode : CInput n p → Z) (Q : Z → CPoint n p → ℝ),
       Fintype.card Z ≤ 2^k →
-      uavg (fun X => (∑ y, |iqpPMF b X y - Q (encode X) y|) / 2) ≤ 1/100 →
-      (m.choose 3 - k)^3 ≤ 4100000^3*m^8 := by
+      uavg (fun X => (∑ y, |iqpPMF b X y - Q (encode X) y|) / 2) ≤ 1/10 →
+      (m.choose 3 - k)^3 ≤ 22000^3*m^8 := by
   obtain ⟨n,p,hpart,h⟩ := nonlinear_price_large.{u} m hm
   refine ⟨n,p,hpart,?_⟩
   intro b hb Z inst k encode Q hz he
@@ -115,13 +115,13 @@ theorem nonlinear_price_tv (m : ℕ) (hm : 100000000^3 ≤ m) :
 
 /-- The same lower bound holds under random encoding when error is averaged
 after taking the distance from the output law for each stored message. -/
-theorem nonlinear_price_randomized (m : ℕ) (hm : 100000000^3 ≤ m) :
+theorem nonlinear_price_randomized (m : ℕ) (hm : 250*100000^3 ≤ m) :
     ∃ n p : ℕ, n+2*p = m ∧
     ∀ (b : CPoint n p → ZMod 2), SpectralCubic.Public b →
     ∀ {Z : Type u} [Fintype Z] {k : ℕ} (w : CInput n p → Z → ℝ) (Q : Z → CPoint n p → ℝ),
       (∀ X z, 0 ≤ w X z) → (∀ X, ∑ z, w X z = 1) → Fintype.card Z ≤ 2^k →
-      uavg (fun X => ∑ z, w X z * ((∑ y, |iqpPMF b X y - Q z y|) / 2)) ≤ 1/100 →
-      (m.choose 3 - k)^3 ≤ 4100000^3*m^8 := by
+      uavg (fun X => ∑ z, w X z * ((∑ y, |iqpPMF b X y - Q z y|) / 2)) ≤ 1/10 →
+      (m.choose 3 - k)^3 ≤ 22000^3*m^8 := by
   obtain ⟨n,p,hpart,h⟩ := nonlinear_price_tv.{u} m hm
   refine ⟨n,p,hpart,?_⟩
   intro b hb Z inst k w Q hw hn hz he
@@ -130,13 +130,13 @@ theorem nonlinear_price_randomized (m : ℕ) (hm : 100000000^3 ≤ m) :
 
 
 /-- Every fixed target A/(A+1) below one holds beyond the displayed size. -/
-theorem nonlinear_price_rate (A m : ℕ) (hm : 100000000^3 ≤ m)
-    (ha : (24*(A+1)*4100000)^3 ≤ m) :
+theorem nonlinear_price_rate (A m : ℕ) (hm : 250*100000^3 ≤ m)
+    (ha : (24*(A+1)*22000)^3 ≤ m) :
     ∃ n p : ℕ, n+2*p = m ∧
     ∀ (b : CPoint n p → ZMod 2), SpectralCubic.Public b →
     ∀ {Z : Type u} [Fintype Z] {k : ℕ} (encode : CInput n p → Z) (Q : Z → CPoint n p → ℝ),
       Fintype.card Z ≤ 2^k →
-      uavg (fun X => (∑ y, |iqpPMF b X y - Q (encode X) y|) / 2) ≤ 1/100 →
+      uavg (fun X => (∑ y, |iqpPMF b X y - Q (encode X) y|) / 2) ≤ 1/10 →
       A * m.choose 3 ≤ (A+1)*k := by
   obtain ⟨n,p,hpart,h⟩ := nonlinear_price_tv.{u} m hm
   refine ⟨n,p,hpart,?_⟩
@@ -144,11 +144,11 @@ theorem nonlinear_price_rate (A m : ℕ) (hm : 100000000^3 ≤ m)
   exact Parameters.leading_rate_gap A (by omega) ha (h b hb encode Q hz he)
 
 /-- Expected-length version for arbitrary binary strings with no prefix hypothesis. -/
-theorem nonlinear_price_variable (m : ℕ) (hm : 100000000^3 ≤ m) :
-    ∃ n p H : ℕ, n+2*p = m ∧ (H+7)^3 ≤ 4100000^3*m^8 ∧
+theorem nonlinear_price_variable (m : ℕ) (hm : 250*100000^3 ≤ m) :
+    ∃ n p H : ℕ, n+2*p = m ∧ (H+7)^3 ≤ 22000^3*m^8 ∧
     ∀ (b : CPoint n p → ZMod 2), SpectralCubic.Public b →
     ∀ (encode : CInput n p → List Bool) (Q : List Bool → CPoint n p → ℝ),
-      uavg (fun X => (∑ y, |iqpPMF b X y - Q (encode X) y|) / 2) ≤ 1/100 →
+      uavg (fun X => (∑ y, |iqpPMF b X y - Q (encode X) y|) / 2) ≤ 1/10 →
       ((m.choose 3 : ℕ) : ℝ) ≤ 200 * uavg (fun x => ((encode x).length : ℝ)) + H + 8 := by
   obtain ⟨n,p,s,d,t,hpart,hsize,hn,hbudget,hs,hcut,ht,hd,hover⟩ := Parameters.exists_large m hm
   refine ⟨n,p,_,hpart,hover,?_⟩
@@ -169,14 +169,14 @@ theorem nonlinear_price_variable (m : ℕ) (hm : 100000000^3 ≤ m) :
 /-- A fixed interpreter may read a string of g instructions, each chosen from
 at most 2^w possibilities. Wire selections and constants count in the alphabet.
 Shorter programs can be padded if the alphabet contains a no-op. -/
-theorem nonlinear_price_program (m : ℕ) (hm : 100000000^3 ≤ m) :
+theorem nonlinear_price_program (m : ℕ) (hm : 250*100000^3 ≤ m) :
     ∃ n p : ℕ, n+2*p = m ∧
     ∀ (b : CPoint n p → ZMod 2), SpectralCubic.Public b →
     ∀ {I : Type u} [Fintype I] {g w : ℕ}
       (compile : CInput n p → Fin g → I) (run : (Fin g → I) → CPoint n p → ℝ),
       Fintype.card I ≤ 2^w →
-      uavg (fun X => (∑ y, |iqpPMF b X y - run (compile X) y|) / 2) ≤ 1/100 →
-      (m.choose 3 - w*g)^3 ≤ 4100000^3*m^8 := by
+      uavg (fun X => (∑ y, |iqpPMF b X y - run (compile X) y|) / 2) ≤ 1/10 →
+      (m.choose 3 - w*g)^3 ≤ 22000^3*m^8 := by
   obtain ⟨n,p,hpart,h⟩ := nonlinear_price_tv.{u} m hm
   refine ⟨n,p,hpart,?_⟩
   intro b hb I inst g w compile run hi he

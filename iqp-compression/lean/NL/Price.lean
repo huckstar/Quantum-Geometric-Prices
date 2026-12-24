@@ -23,7 +23,7 @@ def ProbeOK (b : Public n p) (bad : BadMask n p) (x : CInput n p) : Prop :=
   ∀ y, cubicSide x = cubicSide y → ∀ a : CDir n,
     100*p ≤ ((cubicTensor x - cubicTensor y) a).rank →
     ∃ s : Finset (CDir p), 12000*s.card ≤ Fintype.card (CDir p) ∧
-      ∀ z ∉ s, coset b bad x y a z ≤ 1/2
+      ∀ z ∉ s, coset b bad x y a z ≤ 1/256
 
 def phaseScore (b : Public n p) (bad : BadMask n p) (x : CInput n p) (Q : CPoint n p → ℝ) :=
   score (law b x) Q (offDeriv (cubicPhase b x)) (bad x)
@@ -31,7 +31,7 @@ def phaseScore (b : Public n p) (bad : BadMask n p) (x : CInput n p) (Q : CPoint
 theorem many_slices (b : Public n p) (bad : BadMask n p) (x y : CInput n p)
     (Q : CPoint n p → ℝ)
     (hs : cubicSide x = cubicSide y) (hm : bad x = bad y)
-    (hx : 2 ≤ phaseScore b bad x Q) (hy : 2 ≤ phaseScore b bad y Q)
+    (hx : 27/25 ≤ phaseScore b bad x Q) (hy : 27/25 ≤ phaseScore b bad y Q)
     (h : ProbeOK b bad x) :
     ∃ A : Finset (CDir n), 2^n ≤ 3000 * A.card ∧
       ∀ a ∈ A, ((cubicTensor x - cubicTensor y) a).rank < 100*p := by
@@ -57,17 +57,17 @@ theorem many_slices (b : Public n p) (bad : BadMask n p) (x y : CInput n p)
 to the fixed-length bound for all deterministic encoders. -/
 theorem finite_price (b : Public n p) (bad : BadMask n p)
     (hm : ∀ x y, cubicSide x = cubicSide y → bad x = bad y)
-    (h2 : 298/100 ≤ uavg (fun x => uavg (fun i => law b x i ^ 2)))
-    (h3 : uavg (fun x => uavg (fun i => law b x i ^ 3)) ≤ 16)
+    (h2 : 2999/1000 ≤ uavg (fun x => uavg (fun i => law b x i ^ 2)))
+    (h3 : uavg (fun x => uavg (fun i => law b x i ^ 3)) ≤ 1501/100)
     (h4 : uavg (fun x => uavg (fun h => offDeriv (cubicPhase b x) h ^ 4)) ≤ 60)
     (hb : uavg (fun x => frac (bad x)) ≤ 1/100000)
     (G : Finset (CInput n p)) (hg : 99 * Fintype.card (CInput n p) ≤ 100 * G.card)
     (hp : ∀ x ∈ G, ProbeOK b bad x)
     (encode : CInput n p → Z) (Q : Z → CPoint n p → ℝ) (hz : Fintype.card Z ≤ 2^k)
-    (he : uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/100) :
+    (he : uavg (fun x => densityTV (law b x) (Q (encode x))) ≤ 1/10) :
     (n+2*p).choose 3 ≤ k + 2*p*(n+2*p)^2 + (n^2+200*p*n^2+12*n+12*n^2) + 7 := by
   classical
-  let L := G.filter fun x => 2 ≤ phaseScore b bad x (Q (encode x))
+  let L := G.filter fun x => 27/25 ≤ phaseScore b bad x (Q (encode x))
   have hL : Fintype.card (CInput n p) ≤ 100 * L.card :=
     score_large (law b) (Q ∘ encode) (fun x => offDeriv (cubicPhase b x)) bad
       (fun _ => cubicWalsh_nonneg _) (fun _ => cubicWalsh_normalized _) h2 h3 h4 hb he G hg

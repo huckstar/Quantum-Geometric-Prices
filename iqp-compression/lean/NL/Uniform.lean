@@ -41,12 +41,12 @@ def exceptions (b : CPoint n p → ZMod 2) (R : CInput n p)
     ∃ (Z : Amplify.Draw p (Offset n)) (Y : CInput n p) (a : CDir n),
       guess b (R+shift M Z) Y a = g ∧
       100*p ≤ ((cubicTensor (R+shift M Z) - cubicTensor Y) a).rank ∧
-      1/2 ≤ |test b R M Z Y a z A|
+      1/256 ≤ |test b R M Z Y a z A|
 
 theorem in_exceptions (b : CPoint n p → ZMod 2) (R : CInput n p)
     (M Z : Amplify.Draw p (Offset n)) (Y : CInput n p) (a : CDir n) (z : CDir p)
     (ha : 100*p ≤ ((cubicTensor (R+shift M Z) - cubicTensor Y) a).rank)
-    (hv : 1/2 < test b R M Z Y a z (Z z)) :
+    (hv : 1/256 < test b R M Z Y a z (Z z)) :
     Z z ∈ exceptions b R M (guess b (R+shift M Z) Y a) z :=
   mem_filter.mpr ⟨mem_univ _,Z,Y,a,rfl,ha,le_trans hv.le (le_abs_self _)⟩
 
@@ -63,7 +63,7 @@ theorem exceptions_small (b : CPoint n p → ZMod 2) (hb : SpectralCubic.Public 
     have hrk : 100*p ≤ Module.finrank (ZMod 2) (LinearMap.range (rowLinear D)) := by
       rw [rank_row]; exact hi
     obtain ⟨E,hE⟩ := pair_polar b hb X Y a
-    have hv : (∑ A : Offset n, |test b R M Z Y a z A| ^ s) * 2^(d+s) ≤
+    have hv : (∑ A : Offset n, |test b R M Z Y a z A| ^ s) * 2^(d+8*s) ≤
         Fintype.card (Offset n) := by
       apply Moment.one_offset (P := pair b X Y a) (M := drawCore M)
         hbudget (wt_bound b hb R M Z a z)

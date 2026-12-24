@@ -1,0 +1,9 @@
+$ python3 five_qubits.py
+Class size -> number of distinct laws {1: 672, 6: 20, 7: 10, 27: 6}
+Minimum TV between distinct laws 1/8
+Figure 1 checked for coefficient masks 12, 13 and 68.
+Mean error lower bound for 9 bits 49/4096 0.011962890625
+$ python3 check_synthesis.py
+Exhaustive cubic cases through five wires, all block sizes: 5190 passed
+All cubic instances and block sizes tested: 5358 passed
+Additional mixed circuit encodings checked on every wire: 480 passed

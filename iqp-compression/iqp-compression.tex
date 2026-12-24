@@ -29,51 +29,63 @@
 \title{Classical Incompressibility of Random Cubic IQP Output Distributions}
 \author{Kaixin Huang}
 \noaffiliation
-\date{December 23, 2026}
+\date{December 24, 2026}
 \begin{abstract}
-A classical description of a quantum sampler need only reproduce its measurement statistics.
-How many bits can it save by discarding the circuit itself?
-We study instantaneous quantum polynomial-time (IQP) circuits specified by
-$N=\binom{m}{3}$ independent binary cubic coefficients and arbitrary public lower-degree terms.
-An encoder reads all coefficients and selects a reusable classical message.
-A decoder draws fresh samples from the law specified by that message.
-At one percent mean total variation error, every fixed-length description requires
-$N-O(m^{8/3})$ bits, even with unlimited computation and arbitrary nonlinear encoding.
-The proof bounds the number of circuits that can share a decoding law by counting
-low-rank directional derivatives of pairs of phases.
-The bound extends to metric covers and gives an $\Omega(m^3/\log m)$ lower bound
-on the number of bounded-arity gates in a compiled sampler over a fixed finite library
-with polynomially many wires. The description-length theorem and its finite
-instruction and covering bounds are proved in Lean~4.
+A measurement of an $m$-qubit circuit returns $m$ bits. How many bits must a
+compiler retain to reproduce the distribution of those measurements?
+For random cubic instantaneous quantum polynomial-time (IQP) circuits with
+$N=\binom m3$ independent switches, we prove that even at $10\%$ mean total
+variation error a reusable classical description needs $N-O(m^{8/3})$ bits.
+The encoder can inspect the entire circuit and compute arbitrary nonlinear
+features. The decoder can use unlimited computation and fresh randomness.
+Thus discarding the amplitude signs saves a vanishing fraction of the input.
+For a fixed finite library of gates on at most three wires containing
+$H,Z,\mathrm{CZ},\mathrm{CNOT},\mathrm{CCZ}$ and $m^{1+o(1)}$ available wires,
+we obtain a sharp application. The minimum worst-case compiled quantum
+gate count is $(1+o(1))N/(2\log_2 m)$, attained by an exact circuit without
+ancillas. At $1\%$ joint error, even a single batch of $434(N+1)$ samples forces the same leading storage cost. Lean~4 verifies the description-length theorem
+and its covering and finite-instruction consequences.
 \end{abstract}
 \maketitle
 
-\section{What survives measurement?}
+\section{How much of a circuit survives measurement?}
 
-A cubic phase circuit on $m$ qubits has one switch for each triple of wires.
-Turning on a switch applies a controlled-controlled-$Z$ gate. The input to the
-classical compiler is a list of $N=\binom m3$ switch settings. Its task is to
-produce a short description from which a sampler can be run after the list has
-been discarded.
+Imagine sending a circuit to a remote sampler once. The sampler can spend
+as long as it likes preparing each draw, but it cannot ask for another
+bit of the circuit. A list of $N=\binom m3$ switches suffices for a cubic
+phase on $m$ qubits, one switch for each possible controlled-controlled-$Z$
+gate. We ask how much shorter the message can be if the recipient only
+needs the final measurement statistics.
 
-There is a reason to expect compression. A single measurement gives just $m$
-bits. Even the full output law loses the signs of all the real amplitudes.
-Different switch settings can indeed give identical laws, as Fig.~\ref{fig:five}
-illustrates. In addition, an approximate sampler can replace a collection
-of nearby laws by a single representative, chosen freely even outside the
-circuit family. We show that these freedoms save at most a vanishing fraction of
-the description for uniformly random switch settings.
+\blocktitle{Main result}
+For independent fair switches, write $k_{\min}(\eps)$ for the shortest
+fixed message length at mean total variation (TV) error $\eps$. Uniformly
+over the public linear and quadratic phases,
+\begin{equation}
+ \boxed{\,1-O(m^{-1/3})\le \frac{k_{\min}(\eps)}{N}\le 1,\quad 0\le\eps\le0.10\,}.
+ \label{eq:rate}
+\end{equation}
+A compiler could throw away all amplitude signs, merge circuits with
+identical laws, and approximate many nearby laws by one distribution of
+its own choosing. Even together, these freedoms save only $o(N)$ bits.
+Exact collisions already occur on five wires (Fig.~\ref{fig:five}).
 
-The question differs from the complexity of reading the input for one draw.
-In the query model a sampler can select fresh coordinates on every run. Its
-error is measured after averaging over those choices. The companion manuscript derives a sharp
-query threshold in that model~\cite{query}. Here a compiler can
-read every coordinate, change variables, compute nonlinear features, or search
-the space of possible decoders. Its only constraint is the number of distinct
-messages it can retain. This removes the common-kernel assumption of a fixed
-linear sketch. The resulting converse has a larger subleading term than the
-linear-sketch bound of Ref.~\cite{query}.
+\blocktitle{What this implies for compilation}
+A reusable program must have at least $2^{N-o(N)}$ possible descriptions.
+For three-wire gates we count those descriptions after commuting disjoint
+gates. In the library specified above this gives the sharp leading gate
+count, even when the compiler only needs to approximate one measurement
+basis. An explicit construction groups many cubic terms into one parity
+operation and attains the bound. This conclusion concerns the program
+a compiler sends. It leaves open the running time of a classical algorithm
+that can read the original circuit on every draw.
 
+\blocktitle{The obstacle}
+Sending an outcome costs $m$ bits. Why does sending a law cost nearly
+$N$? A message may hide every individual switch. We show that, on a
+large set of inputs, phases sharing a message and a short auxiliary
+record have a difference with low-rank derivatives in many directions.
+This limits how many inputs one decoder law can serve.
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize]
@@ -113,6 +125,72 @@ $e_1$ to $e_2$. The last bars are per remaining output.
 (b) Among $1024$ inputs there are $708$ laws. Six of them each have $27$ preimages.}
 \end{figure}
 
+\section{Historical context and geometric price}
+
+\heading{From sources to distributions}
+Shannon's fidelity criterion asks how many bits a source requires when
+distortion is allowed~\cite{shannon}. Kolmogorov and Tikhomirov's
+$\eps$-entropy counts centers that cover a metric space~\cite{kt}.
+Here the source symbol is itself a distribution. Reznik formulated
+quantization of discrete laws with both average and covering
+criteria~\cite{reznik}. We study a particular sequence of finite sources
+and a single fixed-length description per source symbol. Distinct inputs
+can yield the same law, so their multiplicities matter for average loss.
+
+Knill used volume in the probability simplex to show that small quantum
+circuits approximate only a small fraction of measurement distributions
+in TV~\cite{knilltv,knill}. The cubic family has zero ambient volume for
+every $m$. A volume estimate alone permits every one of its members to
+lie near a small circuit. Our proof counts the cubic inputs that can lie
+near one arbitrary law, using the algebra of their phase differences.
+
+\heading{Sampling and phase states}
+Shepherd and Bremner introduced the IQP model~\cite{sb}.
+Bremner, Jozsa and Shepherd related efficient classical simulation with
+multiplicative error to collapse of the polynomial hierarchy~\cite{bjs}.
+Bremner, Montanaro and Shepherd connected additive-error sampling to
+average-case counting conjectures for problems including cubic phase
+gaps~\cite{bms}. These are computational questions. The present lower
+bound is unconditional because it charges the bits retained across a
+specific information boundary. It gives no algorithm for estimating
+individual output probabilities and makes no separation of complexity
+classes.
+
+Learning a phase from quantum examples~\cite{phase} reverses the direction
+of information flow. Here the encoder already knows the phase.
+Incompressibility results for random circuits~\cite{chen} concern a
+different ensemble and distinguishability test. For degree-$d$ phase
+states, Anselm \emph{et al.}~\cite{adgg} obtain an $O_d(m^d/\log m)$
+preparation bound with matching order in their model. For $d=3$ our
+gate result below specifies a leading constant in a library with native
+three-wire gates and permits error on the measured laws.
+
+\heading{How the geometric price changed}
+Strassen's asymptotic spectrum studies tensor conversion under local
+maps~\cite{strassen}. Recent work assigns a shared bit at two sites a cost
+equal to their distance and studies approximation by products of wires
+under additional arithmetic constraints~\cite{euclid,arithmetic}.
+The geometric price program asks what information must cross a specified
+boundary and what operations on either side are free. In the spatial
+setting, the boundary separates sites that share a correlation. In the
+temporal setting, different parties hold successive phase layers and
+must coordinate a sample~\cite{temporal}. In the present experiment a
+single classical record crosses from compilation to decoding. Both sides
+can compute freely. The corresponding price is the number of
+bits needed to index an approximate law in the TV metric. No tensor spectral invariant or
+general circuit-size lower bound is assumed.
+
+\heading{The closest comparison}
+In the companion query problem~\cite{query}, each run can choose fresh
+coordinates adaptively. At $1\%$ mean TV error the optimal number of
+coordinates left unread on every run is
+$h^3/6+h^2\log_2(h)/2+O(h^2)$, where $h=\log_2\ln m$.
+Appendix H of that work also gives a bound of $N-O(m^2)$ on the rank
+of a fixed linear sketch at $1\%$ error. Every fiber of such a sketch is
+a coset of the same kernel. Our encoder may partition the inputs into
+arbitrary sets. We pay a larger remainder to allow that freedom.
+A fresh randomized choice of queries can depend on the coins of the
+current draw, so neither experiment subsumes the other.
 \section{The compression theorem}
 
 For a binary wire vector $x\in\F^m$ and a uniform string $X\in\F^N$, put
@@ -145,22 +223,18 @@ concerns one draw from that law.
 A change of basis is allowed at no computational cost. If it depends on
 $X$, the message must still tell the decoder everything it needs to use
 that basis.
-
 \blocktitle{Theorem 1 (nonlinear compression)}
-For every $m\ge 10^{24}$, every public $b_0$ as above, and any encoder and
-decoder satisfying Eq.~\eqref{eq:error} with $\eps=1/100$,
+For every $m\ge 2.5\times 10^{17}$, every public $b_0$ as above, and
+every code satisfying Eq.~\eqref{eq:error} with $\eps\le 1/10$,
 \begin{equation}
-\boxed{\displaystyle k\ \ge\ \binom m3-4.1\times10^6\,m^{8/3}.}
+\boxed{\displaystyle k\ \ge\ \binom m3-22\,000\,m^{8/3}.}
 \label{eq:main}
 \end{equation}
-In particular, the minimum fixed length divided by $N$ tends to one,
-uniformly in $b_0$.
-
-The upper bound $N$ follows by sending $X$. No restriction on running time
-enters either bound. The constants in Eq.~\eqref{eq:main} give an explicit
-asymptotic statement. They are too loose for near-term circuit sizes.
-The optimal order of the saving $N-k_{\min}$ is open.
-
+Sending $X$ proves the upper bound in Eq.~\eqref{eq:rate}. The explicit
+constants establish an asymptotic statement and give little numerical
+information for present devices. The value $0.10$ is a sufficient
+distortion tolerance. We do not know the largest one compatible with
+rate one. The optimal order of the saving $N-k_{\min}$ is open.
 \heading{A finite example}
 For $m=5$ and $b_0=0$, the price at one percent is exactly ten bits.
 Enumerating all $2^{10}$ inputs gives Fig.~\ref{fig:five}. The minimum
@@ -179,14 +253,15 @@ inputs that one arbitrary center can serve well.
 
 
 \section{Consequences and scope}
-
+The finite lower bounds below use the size range of Theorem~1.
+Write $B_m=N-22\,000\,m^{8/3}$.
 \blocktitle{Corollary 2 (metric entropy)}
 Let $\mathcal A$ be any family of output laws. Suppose one can fit a law
 $A_X\in\mathcal A$ to each $X$ with mean TV loss at most $\eps$.
 If $M_\eta$ centers suffice to cover $\mathcal A$ at TV radius $\eta$ and
-$\eps+\eta\le 0.01$, then
+$\eps+\eta\le 0.10$, then
 \begin{equation}
-\lceil\log_2 M_\eta\rceil\ge N-4.1\times10^6\,m^{8/3}.
+\lceil\log_2 M_\eta\rceil\ge N-22\,000\,m^{8/3}.
 \label{eq:cover}
 \end{equation}
 Indeed, encode $X$ by a center within $\eta$ of $A_X$ and apply the
@@ -197,9 +272,9 @@ fitted laws.
 \blocktitle{Corollary 3 (compiled programs)}
 Consider a fixed interpreter and a compiler producing $g$ instructions per
 circuit, from an alphabet of size at most $2^w$. Count all addresses, gate
-choices and constants in the alphabet. At one percent error,
+choices and constants in the alphabet. At mean TV error at most ten percent,
 \begin{equation}
-wg\ge N-4.1\times10^6\,m^{8/3}.
+wg\ge N-22\,000\,m^{8/3}.
 \label{eq:program}
 \end{equation}
 There are at most $2^{wg}$ programs, so Theorem~1 applies directly.
@@ -214,8 +289,8 @@ program.
 The covering formulation also gives a gate bound if the compiler can choose
 arbitrary local unitaries. Fix an arity bound $q$, a polynomial wire budget,
 a common initial state and a common output measurement. For any fixed
-$\eps<0.01$, the same asymptotic lower bound on $g$ holds. To see this, put
-$\eta=0.01-\eps$ and take $g\ge1$. At each gate replace the unitary by a net
+$\eps<0.10$, the same asymptotic lower bound on $g$ holds. To see this, put
+$\eta=0.10-\eps$ and take $g\ge1$. At each gate replace the unitary by a net
 point at operator distance $\eta/g$. For matrices of size at most $2^q$,
 a grid for the real and imaginary parts with a unitary representative from
 each occupied cell suffices. The Frobenius norm bounds the operator norm,
@@ -234,7 +309,7 @@ The error margin here pays for discretizing continuous parameters.
 For a randomized encoder with probabilities $w_X(z)$ the theorem still
 holds if
 \begin{equation}
-\E_X\sum_z w_X(z)\TV(P_X,Q_z)\le 0.01 .
+\E_X\sum_z w_X(z)\TV(P_X,Q_z)\le 0.10 .
 \end{equation}
 Choosing a minimum-loss message separately for each input can only reduce
 this quantity. Moving the sum inside TV changes the answer. An unbounded
@@ -242,13 +317,12 @@ encoder can sample $Y\sim P_X$, store its $m$ bits, and let the decoder
 replay $Y$. The mixture is exact, but repeated decoding returns the same
 string. Thus the theorem cannot lower-bound the running time of an
 algorithm that has access to the input on every draw.
-
 \heading{Variable lengths}
 One cannot replace $k$ in Eq.~\eqref{eq:main} by expected length. For
 example, send a single flag for a fixed output law if the first seven
 coefficient bits vanish. Otherwise send the other flag followed by $X$.
 This prefix code costs $1+127N/128$ bits on average and has mean error at
-most $1/128$. The proof below still forces expected length $\Omega(N)$,
+most $1/128$. The proof of Theorem~1 still forces expected length $\Omega(N)$,
 even without a prefix condition.
 
 \section{Proof of the compression theorem}
@@ -262,8 +336,8 @@ large overlap forces many directional derivatives of the phase difference
 to have small binary rank.
 
 \subsection{From rank to list size}
-
-Let $r=\lfloor m^{1/3}\rfloor$, $p=20000r^2$, $n=m-2p$. Split the wires
+Put $r=\lfloor(m/250)^{1/3}\rfloor$, $p=4200r^2$, $n=m-2p$.
+Then $r\ge10^5$ and $250r^3\le m<250(r+1)^3\le260r^3$. Split the wires
 into $n$ main and $2p$ control wires. We have $n\ge4000p$. With $x\in\F^n$
 and $v\in\F^{2p}$ write
 \begin{equation}
@@ -283,7 +357,7 @@ the matrix of the bilinear form
 $P(x+y)+P(x)+P(y)+P(0)$.
 
 \blocktitle{Lemma 4 (short lists)}
-For any code satisfying Eq.~\eqref{eq:error} at one percent, there is a
+For any code satisfying Eq.~\eqref{eq:error} with $\eps\le 0.10$, there is a
 set $\calL$ of at least $2^N/100$ inputs such that any pair $F,G\in\calL$
 with the same message and side information satisfies
 \begin{equation}
@@ -316,8 +390,9 @@ Thus $\calL$ has at most $2^{k+H}$ elements, with
  H=2pm^2+n^2+200pn^2+12n+12n^2.
  \label{eq:H}
 \end{equation}
-Consequently $N\le k+H+7$. Since $p\le20000m^{2/3}$ and $n\le m$,
-$H+7\le4.1\times10^6m^{8/3}$ in the stated range. \doneproof
+Consequently $N\le k+H+7$. Using $n\le m$ gives
+$H+7\le849000r^2m^2\le22\,000m^{8/3}$, since
+$849000^3\le22\,000^3\cdot250^2$. \doneproof
 
 For a variable-length code the same counting argument bounds the number
 of selected inputs with length below $j$ by $2^{j+H}$. If $j=N-H-8>0$,
@@ -345,38 +420,43 @@ greater than ten. This set $\mathcal B_F$ depends only on the side record.
 Write $\rho_F=\Pr_h[h\in\mathcal B_F]$ and $M_j(F)=\E_y W_F(y)^j$.
 Appendix~\ref{app:mom} proves the four ensemble bounds
 \begin{align}
- \E_F M_2(F)&\ge2.98,& \E_F M_3(F)&\le16,\nonumber\\
+ \E_F M_2(F)&\ge2.999,& \E_F M_3(F)&\le15.01,\nonumber\\
  \E_{F,h}D_F(h)^4&\le60,& \E_F\rho_F&\le10^{-5}.
  \label{eq:four}
 \end{align}
 Per-circuit concentration is unnecessary. For the center $Q$ assigned to
-$F$ use the single score
+$F$ use the score
 \begin{align}
- \sigma_F={}&M_2(F)-\frac{M_3(F)}{40}-20\TV(P_F,Q)\nonumber\\
- &-\frac{\E_h D_F(h)^4}{500}-500\rho_F.
+ \sigma_F={}&M_2(F)-\frac{M_3(F)}{16}-8\TV(P_F,Q)\nonumber\\
+ &-\frac{\E_h D_F(h)^4}{600}-900\rho_F.
  \label{eq:score}
 \end{align}
-Equation~\eqref{eq:four} and the error assumption give
-$\E_F\sigma_F\ge 2.98-0.4-0.2-0.12-0.005\ge9/4$.
-Also $\sigma_F\le10$ because $w^2-w^3/40\le10w$ for $w\ge0$.
-Hence at least $1/32$ of the ensemble scores at least two.
+The coefficients follow from $t(t-8)^2\ge0$, which gives
+$t^2\le4t+t^3/16$ for $t\ge0$. This choice keeps the TV penalty small
+enough to allow ten percent error. Equation~\eqref{eq:four} gives
+\begin{equation}
+ \E_F\sigma_F\ge 2.999-15.01/16-0.8-0.1-0.009
+ \ge 57/50 .
+\end{equation}
+Since $\E_y W_F=1$, the same scalar inequality gives $\sigma_F\le4$.
+The fraction scoring at least $27/25$ is therefore at least
+$(57/50-27/25)/(4-27/25)=3/146>1/50$.
 
 Take two such inputs with the same center and side record. Put
 $S=D_FD_G$ and $\rho=\rho_F=\rho_G$. For $w,v\ge0$,
 \begin{equation}
- (w-v)^2\le 10|w-v|+(w^3+v^3)/40.
+ (w-v)^2\le 4|w-v|+(w^3+v^3)/16,
 \end{equation}
-Indeed $t^2\le10t+t^3/40$ for $t\ge0$ by completing the square,
-and $|w-v|^3\le w^3+v^3$. Apply this to $W_F,W_G$.
-The TV triangle inequality through $Q$ bounds the mean absolute
-difference by twice the sum of the two errors. Adding the scores and
-using $2S^2\le D_F^4+D_G^4$ in Eq.~\eqref{eq:parseval} gives
+by taking $t=|w-v|$ and using $t^3\le w^3+v^3$. Apply this to
+$W_F,W_G$. The TV triangle inequality through $Q$ bounds the mean
+absolute difference by twice the sum of the two errors. Expanding the
+square, adding the scores and using $2S^2\le D_F^4+D_G^4$ in
+Eq.~\eqref{eq:parseval} gives
 \begin{equation}
- \E S\ge1+\frac{\E S^2}{500}+500\rho .
+ \E S\ge\frac{2}{25}+\frac{\E S^2}{600}+900\rho .
  \label{eq:slack}
 \end{equation}
 The last two terms pay for masked shifts and exceptional directions.
-
 
 \subsection{Uniform control of high-rank directions}
 
@@ -395,7 +475,7 @@ There is a set $\calG$ of density at least $0.99$ such that for every
 $F\in\calG$, every $G$ with the same side record, and every $a$ satisfying
 $\rank B_{\Delta_a(f+g)}\ge100p$,
 \begin{equation}
- \Pr_z\!\left[ |K(a,z)|\ge \tfrac12\right]\le 1/12000 .
+ \Pr_z\!\left[ |K(a,z)|\ge \tfrac1{256}\right]\le 1/12000 .
  \label{eq:probe}
 \end{equation}
 
@@ -405,64 +485,181 @@ of the same direction. The full proof is in
 Appendices~\ref{app:probe}--\ref{app:rank}.
 
 \heading{Proof of Lemma~4}
-Take $\calL=\calG\cap\{\sigma_F\ge2\}$, of density at least
-$1/32-1/100>1/100$. For a pair in the lemma write $\alpha$ for the
-left side of Eq.~\eqref{eq:many}. The inequality $t\le t^2/1000+250$
-for real $t$ follows from $(t-500)^2\ge0$. On the masked set it gives
+Take $\calL=\calG\cap\{\sigma_F\ge27/25\}$, of density at least
+$1/50-1/100=1/100$. For a pair in the lemma let $\alpha$ denote the
+probability in Eq.~\eqref{eq:many}. On the masked set use
+$t\le t^2/3600+900$ to obtain
 \begin{equation}
- \E S\le \E K+\frac{\E S^2}{1000}+250\rho.
+ \E S\le \E K+\frac{\E S^2}{3600}+900\rho.
 \end{equation}
-By Lemma~5, $K\le1/2$ except on a fraction at most
-$\alpha+1/12000$ of the pairs $(a,z)$. Apply the same scalar inequality
-on these exceptional pairs. Jensen's inequality gives $\E K^2\le\E S^2$,
-so
+Lemma~5 gives $K\le1/256$ except on a fraction at most
+$\alpha+1/12000$ of pairs $(a,z)$. There use $t\le t^2/720+180$.
+Both scalar inequalities follow by completing a square. Jensen's
+inequality gives $\E K^2\le\E S^2$, so
 \begin{equation}
- \E K\le\frac12+\frac{\E S^2}{1000}
-       +250\left(\alpha+\frac{1}{12000}\right).
+ \E K\le\frac1{256}+\frac{\E S^2}{720}
+       +180\left(\alpha+\frac{1}{12000}\right).
 \end{equation}
-Inserting the two upper bounds into Eq.~\eqref{eq:slack} cancels the
-second moments. Dropping a nonnegative term gives
-$1/2\le250(\alpha+1/12000)$, which implies Eq.~\eqref{eq:many}.
+Adding cancels the second moment in Eq.~\eqref{eq:slack} exactly. Thus
+$2/25-1/256\le180(\alpha+1/12000)$, proving Eq.~\eqref{eq:many}.
 \doneproof
 
-\section{Relation to earlier bounds}
+\section{A sharp count for compiled quantum gates}
+\label{sec:gate}
 
-The IQP literature connects efficient approximate sampling to average-case
-counting conjectures~\cite{bms}. Our result is unconditional because it
-charges the size of a stored representation. It leaves open the cost of
-computing with the full coefficient list.
+\blocktitle{Theorem 7 (compiled quantum sampler)}
+Fix $m\le W=m^{1+o(1)}$ wires, initialized to zero, and measure the
+first $m$ in the computational basis. Allow a fixed finite library of
+unitaries on at most three distinct wires, containing $H,Z,\mathrm{CZ}$,
+$\mathrm{CNOT}$ and $\mathrm{CCZ}$, each charged one gate. Any ordered
+tuple of distinct wires is available. All dependence on $X$ is in the
+gate list. Let $g_*(m,\eps)$ be the smallest worst-case list length
+over compilers achieving mean TV error at most $\eps$. Then uniformly
+for $0\le\eps\le0.10$,
+\begin{equation}
+ \boxed{\displaystyle
+ g_*(m,\eps)=(1+o(1))\frac{\binom m3}{2\log_2 m}.}
+ \label{eq:sharp}
+\end{equation}
+The upper bound is exact in output law, uses only $m$ wires and allows
+any public $b_0$.
 
-For this single-layer ensemble the one-shot query result of
-Ref.~\cite{query} gives a sharp saving
-$h^3/6+h^2\log_2(h)/2+O(h^2)$, where $h=\log_2\ln m$.
-It applies even when the algorithm changes its queries using earlier
-answers. The closer predecessor to our theorem is the fixed-sketch
-bound in Appendix H of that work. At one percent error a fixed linear
-sketch needs $N-O(m^2)$ bits of rank for a single layer. Its fibers are
-cosets of a common kernel. We lose precision in the remainder to handle
-arbitrary fibers. The one-shot result and Theorem~1 constrain different
-resources.
+\heading{Why two wire addresses suffice}
+A direct count pays three wire addresses per gate. Following the use of
+commuting operations in matrix reduction and CNOT circuit
+counting~\cite{christofides,wu}, we recover one address from the previous
+layer up to a cost linear in the number of gates.
 
-Choi and Li~\cite{choili} study communication for simulating multiple
-outputs from a distribution known at the sender. Here a message selects a
-single reusable law and the criterion is its mean distance from the target.
-In phase-state learning~\cite{phase}, one seeks to recover a hidden phase
-given quantum examples. Our encoder knows the phase, and the decoder
-need reproduce only the statistics of one measurement basis.
+Assign each gate level one plus the largest previous level on any of its
+wires, starting with zero. Gates on the same level are disjoint. Reordering
+by level preserves the order on every wire, hence the unitary. Each gate
+after the first level meets the previous level. Choose its anchor to be
+the smallest wire in that intersection, and use its smallest wire on
+the first level. The anchors of a level are distinct.
 
-Results on random-circuit incompressibility~\cite{chen} address robust
-circuit complexity for a different ensemble. Optimizing CCZ
-counts~\cite{tensor} or reducing sampling depth using mid-circuit
-measurements~\cite{cao} can save physical resources even when the
-classical description stays long. For example, the linear forms acted on
-by a small number of expensive gates can themselves take many bits to specify.
+For the first level send the anchor subset as a $W$-bit mask. For each
+later level send a mask on the sorted union of the previous level's wires.
+Together these later masks cost at most $3g$ bits. In increasing anchor
+order send each gate's type, the port occupied by the anchor and at most
+two other ordered addresses. A continuation bit per level and a final
+stop bit delimit the list, including the empty case. Pad to a common
+length. The decoder recovers every level from its predecessor. This
+costs at most
+\begin{equation}
+ W+g\big(2\lceil\log_2 W\rceil+O(1)\big)+O(1)
+\end{equation}
+bits. Theorem~1, $W=o(N)$ and $\log W\sim\log m$ give the lower bound.
 
-Two questions remain. Can the $m^{8/3}$ loss for arbitrary nonlinear
-encoders be reduced to the $m^2$ scale of the common-kernel argument?
-And how much can a compiler save if it only needs a prescribed, finite
-number of jointly accurate samples? The latter problem interpolates
-between storing one outcome and storing an entire sampling law.
+\heading{An exact circuit attaining the count}
+Take $b=\lfloor2\log_2m-2\log_2\log_2 m\rfloor$ for large $m$. Partition
+the possible largest indices $k$ into consecutive blocks $B$ of size $b$,
+with a possibly shorter final block. For each pair $i<j$ form
+\begin{equation}
+ S_{ij,B}=\{k\in B:k>j,\ X_{ijk}=1\}.
+\end{equation}
+Group pairs with the same nonempty mask $S$ within a block.
+On computational basis inputs, accumulate the parity of $S$ on its
+smallest wire $v$ by CNOTs from the other wires of $S$. Apply
+$\mathrm{CCZ}(i,j,v)$ for every pair in this group, then reverse the
+CNOTs. Neither $i$ nor $j$ belongs to $S$. The bit values are restored,
+and the phase exponent contributed by each pair is exactly
+$x_ix_j\sum_{k\in S}x_k$ over $\F$. Every selected triple occurs once.
 
+At most $2b\lceil m/b\rceil2^b=O(m^3/\log^2 m)$ CNOTs are needed.
+Write $a_k=\binom{k-1}{2}$, so $\sum_{k=1}^m a_k=N$.
+The CCZ count is bounded by
+\begin{equation}
+ \sum_B a_{\max B}\le N/b+2a_m.
+\end{equation}
+For each full block the excess over its average is at most its range.
+The ranges telescope by monotonicity, and the last short block costs
+at most $a_m$ more. Public $Z$ and CZ gates and the two Hadamard layers
+cost $O(m^2)$ gates. The constant phase has no effect. Since
+$b\sim2\log_2m$, this proves Eq.~\eqref{eq:sharp}. \doneproof
+
+The leading constant depends on which gates count as one. Reducing
+non-Clifford count~\cite{tensor} or using intermediate measurements to
+reduce depth~\cite{cao} addresses other resource choices. The argument
+charges all gates, including the CNOTs that compute the parities.
+
+\section{If only a finite batch is needed}
+
+A randomized encoder can store a single outcome and reproduce its
+marginal law exactly. How many jointly accurate samples restore the full
+storage cost? In the spirit of multiple-output channel
+simulation~\cite{choili}, let a message $z$ specify an arbitrary law
+$R_z$ on $t$ outcomes. Encoder and decoder have private randomness and
+no shared coins. For input $X$ the actual batch law is
+$R_X^*=\sum_z w_X(z)R_z$.
+
+\blocktitle{Corollary 8 (joint batches)}
+Suppose $t\ge1$, $\E_X\TV(P_X^{\otimes t},R_X^*)\le\delta<0.05$
+and at most $2^k$ messages are available. In the range of Theorem~1,
+\begin{equation}
+ bk\ge B_m,\quad
+ b=\left\lceil\frac{(2N+1)\ln 2}{2t(0.05-\delta)^2}\right\rceil .
+ \label{eq:batch}
+\end{equation}
+For fixed $\delta<0.05$ this gives $k=\Omega(\min\{t,N\})$.
+In particular, at $1\%$ error, $t\ge434(N+1)$ forces $b=1$ and
+hence the full leading rate. The premise tests the whole batch,
+allowing arbitrary dependence within $R_z$.
+
+\prooftag
+Independently repeat the encoding and decoding $b$ times conditional
+on $X$. Couple each batch to $t$ clean independent draws from $P_X$
+by maximal coupling. The expected fraction $f$ of changed batches
+is at most $\delta$ after averaging over $X$. Changing those batches
+moves any empirical frequency by at most $f$.
+
+Use the minimum-distance method of Yatracos~\cite{yatracos}. Test the
+at most $2^{2N}$ sets $\{y:P_i(y)>P_j(y)\}$ indexed by input pairs.
+Let $D$ be the maximum absolute error of the clean empirical frequencies
+on these sets. Conditional on $X$, Hoeffding's lemma bounds the
+exponential moment of each signed frequency error by
+$\exp(\lambda^2/(8bt))$. Summing over sets and both signs and applying
+Jensen's inequality gives, for any $\lambda>0$,
+\begin{equation}
+ \E D \le \frac{(2N+1)\ln 2}{\lambda}+\frac{\lambda}{8bt}.
+\end{equation}
+Minimization gives $\E D\le\sqrt{(2N+1)\ln 2/(2bt)}\le0.05-\delta$.
+
+For the observed frequencies choose $P_{\widehat X}$ minimizing the
+maximum discrepancy on these sets, breaking ties deterministically.
+Both $P_X$ and $P_{\widehat X}$ are within $D+f$ of the observed
+frequencies on every test. Their own distinguishing set realizes TV.
+Thus $\E\TV(P_X,P_{\widehat X})\le2\E(D+f)\le0.10$.
+
+For each message tuple take as its center the average of $P_{\widehat X}$
+over fresh decoding of that tuple. This average depends only on the
+tuple. Convexity of TV and then choosing a best tuple for each $X$ give
+a deterministic code of length $bk$ with mean error at most $0.10$.
+Theorem~1 proves Eq.~\eqref{eq:batch}. \doneproof
+
+\section{What remains open}
+
+The sharp gate count coexists with a gap in description length. The
+proof of Theorem~1 spends $O(pm^2)$ bits identifying the parts of the phase
+that involve $2p$ control wires. Uniform testing of quadratic differences
+uses $p=\Theta(m^{2/3})$.
+
+\heading{A possible smaller remainder}
+The separate research supplement groups derivative matrices by rank $R$
+modulo the span of the core polar matrices. A rank band costs $O(mR)$
+bits to specify. If one can bound a moment of order proportional to $R$
+uniformly over the band, amplification provides an exponent of order
+$p^2R$. Balancing these quantities suggests $p=\Theta(\sqrt m)$ and a
+loss of $O(m^{5/2})$. This would reduce the upper bound on the fraction
+saved from $O(m^{-1/3})$ to $O(m^{-1/2})$.
+
+The supplement proposes a proof using two lists of distinct labels.
+The new uniform probe estimate still awaits formal verification. Lean
+checks the implication from that estimate to the $5/2$ exponent.
+None of the preceding theorems depends on this proposal.
+
+The $m^2$ scale for general nonlinear codes remains open. For short
+batches the lower bound also leaves a gap to the elementary upper bound
+$\min\{mt,N\}$ obtained by storing the samples or the coefficients.
 \appendix
 \section{Four ensemble estimates}
 \label{app:mom}
@@ -470,7 +667,7 @@ between storing one outcome and storing an entire sampling law.
 \subsection{Four and six Walsh columns}
 
 Let $L=2^m$, $B_0=(m+1)^{64}$. We have $10^4B_0\le L$ for
-$m\ge10^{24}$. For instance $m+1\le2^{\lfloor m/128\rfloor}$ throughout
+$m\ge2.5\times10^{17}$. For instance $m+1\le2^{\lfloor m/128\rfloor}$ throughout
 this range by elementary induction on $\lfloor m/128\rfloor$.
 Expand $\E_F M_j(F)$ for $j=2,3$. A summand is an $m\times t$ binary
 array with $t=2j$ columns and normalization $L^{-j}$.
@@ -495,7 +692,7 @@ are positive because the public phase cancels on each pair. The three
 pairings with two different values give at least $3L(L-1)$ arrays.
 Thus
 \begin{equation}
- \E_F M_2(F)\ge \frac{3L(L-1)-LB_0}{L^2}\ge2.98.
+ \E_F M_2(F)\ge \frac{3L(L-1)-LB_0}{L^2}\ge2.999.
 \end{equation}
 For six columns the fifteen complete pairings give at most $15L^3$
 arrays. Removing two equal columns preserves both parity constraints.
@@ -504,7 +701,7 @@ $\binom62 L^2B_0$ possibilities before removal, counting the positions
 of the pair, its value, and the distinct four-column array. Including the
 all-distinct case yields
 \begin{equation}
- \E_F M_3(F)\le 15+15B_0/L+B_0/L^2\le16.
+ \E_F M_3(F)\le 15+15B_0/L+B_0/L^2\le15.01.
 \end{equation}
 The formal proof uses a looser coefficient $35$ in the middle term
 by allowing extra choices of positions. Both estimates suffice.
@@ -624,13 +821,13 @@ offset whether or not that offset would have generated the record.
 \blocktitle{Lemma 6 (one-offset moment)}
 Let
 \begin{equation}
- s=2r^2,\qquad d_0=100r^4,\qquad t=10000r^2=p/2 .
+ s=2r^2,\qquad d_0=36r^4,\qquad t=4000r^2 .
 \end{equation}
 Outside a fraction at most $1/256$ of core families, for every pair
 $P,P'$ with $\rank B_{P+P'}\ge100p$, every fixed $z$, and every fixed
 family of weights satisfying the two bounds above,
 \begin{equation}
- \E_Z |K_z(Z)|^s\le 2^{-d_0-s}.
+ \E_Z |K_z(Z)|^s\le 2^{-d_0-8s}.
  \label{eq:moment}
 \end{equation}
 The expectation uses a uniform fresh homogeneous square-free quadratic,
@@ -639,7 +836,7 @@ of the choice of test.
 
 \heading{Proof of Lemma~5 given Lemma~6}
 By Markov's inequality at most a $2^{-d_0}$ fraction of the fresh
-offsets have $|K_z(Z)|\ge1/2$. Any subset of more than $2^p/12000$
+offsets have $|K_z(Z)|\ge1/256$. Any subset of more than $2^p/12000$
 labels contains $t$ linearly independent labels, because $t+14\le p$.
 For such a list $z_1,\dots,z_t$, the offsets $Z_{z_i}$ are independent
 uniform quadratics. For each coefficient the evaluation map has rank
@@ -650,7 +847,8 @@ labels bounds the failure probability conditional on a good core by
 \begin{equation}
  2^{J+pt-d_0t}\le 1/256 .
 \end{equation}
-Here $m<(r+1)^3\le8r^3$ and $d_0t=10^6r^6$.
+Here $m\le260r^3$, $pt=16\,800\,000r^4$ and
+$d_0t=144\,000r^6$. Indeed $J\le 2m^2+3m+2$ and $r\ge10^5$.
 This balance explains the exponent in Theorem~1.
 The quadratic records cost order $m^2$ bits. Each fresh test contributes
 order $p^2$ bits to the negative exponent, and there are order $p$
@@ -831,21 +1029,20 @@ the auxiliary linear form and the containment cost gives
  \E_Z|K_z(Z)|^s
  &\le 2^{n+10s^2}\left(2^{10s+pj+js-ps}+2^{-28ps}\right).
 \end{align}
-Each term including the prefactor is at most $2^{-d_0-s-1}$. The
+Each term including the prefactor is at most $2^{-d_0-8s-1}$. The
 two needed inequalities are
 \begin{align}
- n+10s^2+10s+pj+js+d_0+s+1&\le ps,\nonumber\\
- n+10s^2+d_0+s+1&\le28ps .
+ n+10s^2+18s+pj+js+d_0+1&\le ps,\nonumber\\
+ n+10s^2+d_0+8s+1&\le28ps .
 \end{align}
-Indeed $ps-pj\ge400r^4$, $10s^2+js\le44r^4$, $d_0=100r^4$,
-$n\le8r^3$ and $r\ge10^8$. This proves Eq.~\eqref{eq:moment},
+Indeed $ps-pj\ge84r^4$, $10s^2+js\le44r^4$, $d_0=36r^4$,
+$n\le260r^3$ and $r\ge10^5$. This proves Eq.~\eqref{eq:moment},
 completing the proof of the uniform probe bound and Theorem~1.
 \doneproof
 
 \section{Formal verification and reproducibility}
 \label{app:lean}
-
-The accompanying Lean~4 project~\cite{repo} starts from an arbitrary finite
+The accompanying Lean~4 project starts from an arbitrary finite
 wire type. It places one input bit on each three-element subset, includes
 arbitrary fixed constant, linear and quadratic terms, and defines the
 probability of each word by the squared sum in Eq.~\eqref{eq:law}.
@@ -853,7 +1050,7 @@ Relabeling transports the internal split into main and control coordinates
 without a partition hypothesis in the public theorem. The formal
 conclusion is
 \begin{equation}
- \big(\max\{N-k,0\}\big)^3\le4100000^3\,m^8 .
+ \big(\max\{N-k,0\}\big)^3\le22000^3\,m^8 .
 \end{equation}
 This integer formulation avoids rounding fractional powers. The decoder
 may even be a real-valued function under the stated half-$\ell_1$ criterion.
@@ -867,23 +1064,44 @@ expected length. The finite packing implication in
 \texttt{packing\_ten\_bits} takes the counts and separation
 as hypotheses. The exact integer enumeration in \texttt{five\_qubits.py}
 checks these hypotheses independently. The continuous-gate application
-uses the analytic net argument in the text.
+uses the analytic net argument in the text. The sharp gate count
+(Theorem~7) and finite-batch reduction (Corollary~8) have mathematical
+proofs here. They are outside this formalization. The script
+\texttt{check\_synthesis.py} tests the circuit construction and encoding
+on finite examples.
 
-Lean~4.19.0 with Mathlib v4.19.0 compiled all 45 proof modules from
-source. The transitive audit over 779 theorem declarations, including
-generated declarations, found only \texttt{propext},
-\texttt{Classical.choice}, and \texttt{Quot.sound}. The project includes
-the audit source, its transcript and instructions for a clean rebuild.
-
+Lean~4.19.0 with Mathlib v4.19.0 checked the core theorem independently
+of the supplement. The combined project adds a conditional theorem,
+\texttt{SquareRoot.price\_tv}, with the additional hypothesis
+\texttt{SquareRoot.Coverage}. The transitive audit over all 46 modules,
+including compiler-generated theorems, found only \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. The source archive
+includes the audit transcript and rebuild instructions. The public
+repository~\cite{repo} records the earlier version. The accompanying
+archive contains the revised sources and verification record.
 \begin{thebibliography}{10}
-\bibitem{query} K.~Huang, \href{https://github.com/huckstar/Quantum-Geometric-Prices/tree/a4a0ac27406ab402040637d79078f185fead4232}{Sharp Classical Query Bounds for Sampling from Random Cubic IQP Circuits}, manuscript (2026), Theorem 1 and Appendix H.
-\bibitem{knill} E.~Knill, Approximation by quantum circuits, \arx{quant-ph/9508006} (1995).
+\bibitem{shannon} C.~E.~Shannon, \href{https://gwern.net/doc/cs/algorithm/information/1959-shannon.pdf}{Coding theorems for a discrete source with a fidelity criterion}, IRE Natl. Conv. Rec., Part 4, 142--163 (1959).
+\bibitem{kt} A.~N.~Kolmogorov and V.~M.~Tikhomirov, \href{https://www.mathnet.ru/eng/rm7289}{$\eps$-entropy and $\eps$-capacity of sets in function spaces}, Uspekhi Mat. Nauk \textbf{14}(2), 3--86 (1959).
+\bibitem{reznik} Y.~A.~Reznik, \href{https://doi.org/10.1109/DCC.2011.40}{An algorithm for quantization of discrete probability distributions}, Data Compression Conference, 333--342 (2011).
+\bibitem{knilltv} E.~Knill, Bounds for approximation in total variation distance by quantum circuits, \arx{quant-ph/9508007} (1995).
+\bibitem{knill} E.~Knill, \href{https://arxiv.org/abs/quant-ph/9508006}{Approximation by quantum circuits} (1995), arXiv:quant-ph/9508006.
+\bibitem{sb} D.~Shepherd and M.~J.~Bremner, Temporally unstructured quantum computation, Proc. R. Soc. A \textbf{465}, 1413--1439 (2009), \arx{0809.0847}.
+\bibitem{bjs} M.~J.~Bremner, R.~Jozsa, and D.~J.~Shepherd, Classical simulation of commuting quantum computations implies collapse of the polynomial hierarchy, Proc. R. Soc. A \textbf{467}, 459--472 (2011), \arx{1005.1407}.
 \bibitem{bms} M.~J.~Bremner, A.~Montanaro, and D.~J.~Shepherd, Average-case complexity versus approximate simulation of commuting quantum computations, \href{https://doi.org/10.1103/PhysRevLett.117.080501}{Phys. Rev. Lett. \textbf{117}, 080501 (2016)}.
-\bibitem{choili} C.~F.~Choi and C.~T.~Li, Multiple-output channel simulation and lossy compression of probability distributions, \arx{2105.01045} (2021).
 \bibitem{phase} S.~Arunachalam, S.~Bravyi, A.~Dutt, and T.~J.~Yoder, Optimal algorithms for learning quantum phase states, \arx{2208.07851} (2022).
 \bibitem{chen} C.-F.~Chen, J.~Haah, J.~Haferkamp, Y.~Liu, T.~Metger, and X.~Tan, Incompressibility and spectral gaps of random circuits, in \emph{Proc. 66th IEEE FOCS} (2025), pp.~1304--1312, \arx{2406.07478}.
+\bibitem{adgg} R.~Anselm, M.~Ding, D.~Gilboa, and S.~Grewal, Optimal and verifiable quantum advantages in communication complexity, \arx{2610.05585} (2026), Sec.~6.
+\bibitem{strassen} V.~Strassen, \href{https://doi.org/10.1515/crll.1988.384.102}{The asymptotic spectrum of tensors}, J. Reine Angew. Math. \textbf{384}, 102--152 (1988).
+\bibitem{euclid} OpenAI, \href{https://github.com/openai/math/tree/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026}{Euclidean geometry in the asymptotic spectrum of tensors}, preprint (24 November 2026).
+\bibitem{arithmetic} OpenAI, \href{https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026}{Arithmetic tensor geometry}, preprint (11 December 2026).
+\bibitem{temporal} K.~Huang, \emph{The temporal geometric price of quantum interference}, Geometric Price, Paper I, research manuscript (2026).
+\bibitem{query} K.~Huang, \href{https://github.com/huckstar/Quantum-Geometric-Prices/tree/a4a0ac27406ab402040637d79078f185fead4232}{Sharp Classical Query Bounds for Sampling from Random Cubic IQP Circuits}, manuscript (2026), Theorem 1 and Appendix H.
+\bibitem{christofides} D.~Christofides, The asymptotic complexity of matrix reduction over finite fields, \arx{1406.5826} (2014).
+\bibitem{wu} B.~Wu, X.~He, S.~Yang, L.~Shou, G.~Tian, J.~Zhang, and X.~Sun, Optimization of CNOT circuits on limited connectivity architecture, \arx{1910.14478}, Lemma~4.
 \bibitem{tensor} K.~Khoruzhii, P.~Gel{\ss}, and S.~Pokutta, Tensor decomposition for non-Clifford gate minimization, \arx{2602.15285} (2026).
 \bibitem{cao} C.~Cao and J.~Eisert, Measurement-driven quantum advantages in shallow circuits, \href{https://arxiv.org/abs/2505.04705}{Phys. Rev. Lett. \textbf{136}, 080601 (2026)}.
+\bibitem{choili} C.~F.~Choi and C.~T.~Li, Multiple-output channel simulation and lossy compression of probability distributions, \arx{2105.01045} (2021).
+\bibitem{yatracos} Y.~G.~Yatracos, Rates of convergence of minimum distance estimators and Kolmogorov's entropy, Ann. Statist. \textbf{13}, 768--774 (1985).
 \bibitem{repo} K.~Huang, \href{https://github.com/huckstar/Quantum-Geometric-Prices/tree/main/iqp-compression}{Classical incompressibility of random cubic IQP output distributions}, manuscript, Lean sources and verification record (2026).
 \end{thebibliography}
 

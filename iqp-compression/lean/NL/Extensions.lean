@@ -37,8 +37,8 @@ theorem deterministic_choice {X Z : Type*} [Fintype Z] (loss prob : X → Z → 
 theorem randomized_reduction {X Y Z : Type*} [Fintype X] [Fintype Y] [Fintype Z]
     (W : X → Y → ℝ) (Q : Z → Y → ℝ) (prob : X → Z → ℝ)
     (hp : ∀ x z, 0 ≤ prob x z) (ht : ∀ x, ∑ z, prob x z = 1)
-    (he : uavg (fun x => ∑ z, prob x z * densityTV (W x) (Q z)) ≤ 1/100) :
-    ∃ encode : X → Z, uavg (fun x => densityTV (W x) (Q (encode x))) ≤ 1/100 := by
+    (he : uavg (fun x => ∑ z, prob x z * densityTV (W x) (Q z)) ≤ 1/10) :
+    ∃ encode : X → Z, uavg (fun x => densityTV (W x) (Q (encode x))) ≤ 1/10 := by
   obtain ⟨encode,henc⟩ := deterministic_choice (fun x z => densityTV (W x) (Q z)) prob hp ht
   exact ⟨encode, (uavg_mono henc).trans he⟩
 
@@ -72,8 +72,8 @@ theorem leading_rate {m k D C : ℕ} (A : ℕ) (hm : 4 ≤ m)
   linarith only [hc, Nat.mul_le_mul_left (A+1) hprice]
 
 theorem leading_rate_gap {m k : ℕ} (A : ℕ) (hm : 4 ≤ m)
-    (hsize : (24*(A+1)*4100000)^3 ≤ m)
-    (hgap : (m.choose 3 - k)^3 ≤ 4100000^3*m^8) : A * m.choose 3 ≤ (A+1)*k :=
+    (hsize : (24*(A+1)*22000)^3 ≤ m)
+    (hgap : (m.choose 3 - k)^3 ≤ 22000^3*m^8) : A * m.choose 3 ≤ (A+1)*k :=
   leading_rate A hm hsize (by omega) hgap
 
 end Parameters

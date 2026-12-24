@@ -11,6 +11,9 @@ open GP.Nonlinear
 #check Publication.price_randomized
 #check Publication.price_variable
 #check packing_ten_bits
+#check SquareRoot.Coverage
+#check SquareRoot.price_tv
+#print axioms SquareRoot.price_tv
 #print axioms Publication.price_tv
 #print axioms Publication.price_program
 #print axioms Publication.price_net
@@ -43,5 +46,5 @@ run_cmd do
   let allowed := [`propext, `Classical.choice, `Quot.sound]
   for a in state.axioms do
     unless allowed.contains a do throwError "Unexpected dependency {a}"
-  unless files.toList.length == 45 do throwError "Expected 45 contributing modules"
+  unless files.toList.length == 46 do throwError "Expected 46 contributing modules"
   logInfo m!"Checked {seen.size} theorem declarations (including compiler-generated ones) in {files.toList.length} contributing modules. Combined axioms {state.axioms}"

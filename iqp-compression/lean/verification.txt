@@ -1,42 +1,42 @@
 Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
 NL.ListBound OK
 NL.Spectral OK
-NL.Cubic OK
-NL.Encoder OK
-NL.Block OK
 NL.Packing OK
+NL.Block OK
+NL.Encoder OK
+NL.Cubic OK
 NL.SpectralAlt OK
 NL.CubicRows OK
+NL.Amplify OK
 NL.SpectralWalsh OK
 NL.Polar OK
-NL.Amplify OK
-NL.Masks OK
-NL.CubicPairs OK
-NL.SpectralGauss OK
-NL.CubicFourth OK
 NL.BlockProjection OK
+NL.Masks OK
+NL.SpectralGauss OK
+NL.CubicPairs OK
 NL.Score OK
-NL.SpectralCubic OK
-NL.CubicExpansion OK
+NL.BlockTail OK
 NL.Price OK
+NL.CubicFourth OK
+NL.SpectralCubic OK
+NL.VariableLength OK
+NL.CubicExpansion OK
 NL.Extensions OK
 NL.CubicMoments OK
-NL.BlockTail OK
 NL.SpectralLift OK
-NL.VariableLength OK
-NL.SpectralBounds OK
 NL.BlockCases OK
-NL.TrueWeight OK
 NL.BlockConditions OK
+NL.SpectralBounds OK
 NL.Contain OK
 NL.BlockDraw OK
 NL.BlockGood OK
+NL.TrueWeight OK
 NL.Offset OK
 NL.Guess OK
 NL.Split OK
 NL.BlockPhase OK
-NL.Coverage OK
 NL.Moment OK
+NL.Coverage OK
 NL.Parameters OK
 NL.BlockCancel OK
 NL.BlockUniform OK
@@ -44,6 +44,7 @@ NL.Weight OK
 NL.Uniform OK
 NL.Main OK
 NL.Publication OK
+NL.SquareRoot OK
 NL OK
 All project imports rebuilt. Auditing dependencies.
 GP.Nonlinear.Publication.phase.{u} {ι : Type u} [Fintype ι] (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
@@ -51,45 +52,52 @@ GP.Nonlinear.Publication.phase.{u} {ι : Type u} [Fintype ι] (c : ZMod 2) (L : 
 GP.Nonlinear.Publication.pmf.{u} {ι : Type u} [Fintype ι] [DecidableEq ι] (c : ZMod 2) (L : ι → ZMod 2)
   (Q : ι × ι → ZMod 2) (X : Publication.Input ι) (y : Publication.Word ι) : ℝ
 GP.Nonlinear.Publication.price_tv.{u, v} {ι : Type u} [Fintype ι] [DecidableEq ι] {Z : Type v} [Fintype Z] {k : ℕ}
-  (hm : 100000000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
+  (hm : 250 * 100000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
   (encode : Publication.Input ι → Z) (decode : Z → Publication.Word ι → ℝ) (hz : Fintype.card Z ≤ 2 ^ k)
-  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1 / 100) :
-  ((Fintype.card ι).choose 3 - k) ^ 3 ≤ 4100000 ^ 3 * Fintype.card ι ^ 8
+  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1 / 10) :
+  ((Fintype.card ι).choose 3 - k) ^ 3 ≤ 22000 ^ 3 * Fintype.card ι ^ 8
 GP.Nonlinear.Publication.price_program.{u, v} {ι : Type u} [Fintype ι] [DecidableEq ι] {I : Type v} [Fintype I]
-  {g w : ℕ} (hm : 100000000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
+  {g w : ℕ} (hm : 250 * 100000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
   (compile : Publication.Input ι → Fin g → I) (run : (Fin g → I) → Publication.Word ι → ℝ) (hi : Fintype.card I ≤ 2 ^ w)
-  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - run (compile X) y|) / 2) ≤ 1 / 100) :
-  ((Fintype.card ι).choose 3 - w * g) ^ 3 ≤ 4100000 ^ 3 * Fintype.card ι ^ 8
+  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - run (compile X) y|) / 2) ≤ 1 / 10) :
+  ((Fintype.card ι).choose 3 - w * g) ^ 3 ≤ 22000 ^ 3 * Fintype.card ι ^ 8
 GP.Nonlinear.Publication.price_cover.{u, v, u_1} {ι : Type u} [Fintype ι] [DecidableEq ι] {Z : Type v} [Fintype Z]
-  {k : ℕ} {Ω : Type u_1} {ε η : ℝ} (hm : 100000000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2)
+  {k : ℕ} {Ω : Type u_1} {ε η : ℝ} (hm : 250 * 100000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2)
   (Q : ι × ι → ZMod 2) (model : Ω → Publication.Word ι → ℝ) (fit : Publication.Input ι → Ω)
-  (dictionary : Z → Publication.Word ι → ℝ) (hz : Fintype.card Z ≤ 2 ^ k) (hbudget : ε + η ≤ 1 / 100)
+  (dictionary : Z → Publication.Word ι → ℝ) (hz : Fintype.card Z ≤ 2 ^ k) (hbudget : ε + η ≤ 1 / 10)
   (hfit : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - model (fit X) y|) / 2) ≤ ε)
   (hcover : ∀ (ω : Ω), ∃ z, (∑ y, |model ω y - dictionary z y|) / 2 ≤ η) :
-  ((Fintype.card ι).choose 3 - k) ^ 3 ≤ 4100000 ^ 3 * Fintype.card ι ^ 8
+  ((Fintype.card ι).choose 3 - k) ^ 3 ≤ 22000 ^ 3 * Fintype.card ι ^ 8
 GP.Nonlinear.Publication.price_rate.{u, v} {ι : Type u} [Fintype ι] [DecidableEq ι] {Z : Type v} [Fintype Z] {k : ℕ}
-  (A : ℕ) (hm : 100000000 ^ 3 ≤ Fintype.card ι) (ha : (24 * (A + 1) * 4100000) ^ 3 ≤ Fintype.card ι) (c : ZMod 2)
+  (A : ℕ) (hm : 250 * 100000 ^ 3 ≤ Fintype.card ι) (ha : (24 * (A + 1) * 22000) ^ 3 ≤ Fintype.card ι) (c : ZMod 2)
   (L : ι → ZMod 2) (Q : ι × ι → ZMod 2) (encode : Publication.Input ι → Z) (decode : Z → Publication.Word ι → ℝ)
   (hz : Fintype.card Z ≤ 2 ^ k)
-  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1 / 100) :
+  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1 / 10) :
   A * (Fintype.card ι).choose 3 ≤ (A + 1) * k
 GP.Nonlinear.Publication.price_randomized.{u, v} {ι : Type u} [Fintype ι] [DecidableEq ι] {Z : Type v} [Fintype Z]
-  {k : ℕ} (hm : 100000000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
+  {k : ℕ} (hm : 250 * 100000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
   (w : Publication.Input ι → Z → ℝ) (decode : Z → Publication.Word ι → ℝ)
   (hw : ∀ (X : Publication.Input ι) (z : Z), 0 ≤ w X z) (hn : ∀ (X : Publication.Input ι), ∑ z, w X z = 1)
   (hz : Fintype.card Z ≤ 2 ^ k)
-  (he : (uavg fun X => ∑ z, w X z * ((∑ y, |Publication.pmf c L Q X y - decode z y|) / 2)) ≤ 1 / 100) :
-  ((Fintype.card ι).choose 3 - k) ^ 3 ≤ 4100000 ^ 3 * Fintype.card ι ^ 8
+  (he : (uavg fun X => ∑ z, w X z * ((∑ y, |Publication.pmf c L Q X y - decode z y|) / 2)) ≤ 1 / 10) :
+  ((Fintype.card ι).choose 3 - k) ^ 3 ≤ 22000 ^ 3 * Fintype.card ι ^ 8
 GP.Nonlinear.Publication.price_variable.{u} {ι : Type u} [Fintype ι] [DecidableEq ι]
-  (hm : 100000000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
+  (hm : 250 * 100000 ^ 3 ≤ Fintype.card ι) (c : ZMod 2) (L : ι → ZMod 2) (Q : ι × ι → ZMod 2)
   (encode : Publication.Input ι → List Bool) (decode : List Bool → Publication.Word ι → ℝ)
-  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1 / 100) :
+  (he : (uavg fun X => (∑ y, |Publication.pmf c L Q X y - decode (encode X) y|) / 2) ≤ 1 / 10) :
   max 0 ((↑((Fintype.card ι).choose 3) - 200 * uavg fun X => ↑(encode X).length) - 1) ^ 3 ≤
-    4100000 ^ 3 * ↑(Fintype.card ι) ^ 8
+    22000 ^ 3 * ↑(Fintype.card ι) ^ 8
 GP.Nonlinear.packing_ten_bits.{u_1, u_2, u_3} {X : Type u_1} {Y : Type u_2} {Z : Type u_3} [Fintype X] [Fintype Y]
   [Fintype Z] (S : Finset X) (P : X → Y → ℝ) (encode : X → Z) (Q : Z → Y → ℝ) {k : ℕ} (hx : Fintype.card X = 1024)
   (hs : S.card = 708) (hsep : ∀ x ∈ S, ∀ x' ∈ S, x ≠ x' → 1 / 8 ≤ halfL1 (P x) (P x'))
   (he : (uavg fun x => halfL1 (P x) (Q (encode x))) ≤ 1 / 100) (hz : Fintype.card Z ≤ 2 ^ k) : 10 ≤ k
+GP.Nonlinear.SquareRoot.Coverage {n p : ℕ} (b : Public n p) : Prop
+GP.Nonlinear.SquareRoot.price_tv.{u_1} {n p k : ℕ} {Z : Type u_1} [Fintype Z] (m : ℕ) (hpart : n + 2 * p = m)
+  (hm : 2048 ≤ m) (hn : 18 ≤ n) (hp : 1 ≤ p) (hs : p ^ 2 ≤ 100000000002 ^ 2 * m) (b : CPoint n p → ZMod 2)
+  (hb : SpectralCubic.Public b) (hcov : SquareRoot.Coverage b) (encode : CInput n p → Z) (Q : Z → CPoint n p → ℝ)
+  (hz : Fintype.card Z ≤ 2 ^ k) (he : (uavg fun X => (∑ y, |iqpPMF b X y - Q (encode X) y|) / 2) ≤ 1 / 10) :
+  (m.choose 3 - k) ^ 2 ≤ (4 * 10 ^ 20) ^ 2 * m ^ 5
+'GP.Nonlinear.SquareRoot.price_tv' depends on axioms: [propext, Classical.choice, Quot.sound]
 'GP.Nonlinear.Publication.price_tv' depends on axioms: [propext, Classical.choice, Quot.sound]
 'GP.Nonlinear.Publication.price_program' depends on axioms: [propext, Classical.choice, Quot.sound]
 'GP.Nonlinear.Publication.price_net' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -105,6 +113,6 @@ GP.Nonlinear.packing_ten_bits.{u_1, u_2, u_3} {X : Type u_1} {Y : Type u_2} {Z :
 'GP.Nonlinear.drawCore_uniform' depends on axioms: [propext, Classical.choice, Quot.sound]
 'GP.Nonlinear.tensor_list_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
 'GP.Nonlinear.cubic_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
-Checked 779 theorem declarations (including compiler-generated ones) in 45 contributing modules. Combined axioms [propext,
+Checked 803 theorem declarations (including compiler-generated ones) in 46 contributing modules. Combined axioms [propext,
  Quot.sound,
  Classical.choice]

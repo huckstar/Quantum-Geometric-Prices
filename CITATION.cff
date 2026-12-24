@@ -22,5 +22,5 @@ preferred-citation:
       given-names: Kaixin
   year: 2026
   month: 12
-  notes: "Research manuscript with Lean 4 formalization"
+  notes: "24 December 2026 revision. Lean 4 verification of the main description-length theorem."
   url: "https://github.com/huckstar/Quantum-Geometric-Prices/tree/main/iqp-compression"

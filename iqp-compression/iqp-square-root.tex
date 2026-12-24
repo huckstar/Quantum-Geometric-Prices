@@ -1,0 +1,376 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,xcolor,hyperref}
+\definecolor{sea}{HTML}{006B68}
+\definecolor{ink}{HTML}{19334B}
+\hypersetup{colorlinks=true,linkcolor=sea,urlcolor=sea,pdftitle={A candidate five-halves remainder for classical compression of cubic IQP output laws}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\Tr}{\operatorname{tr}}
+\newcommand{\core}{\mathcal U}
+\newcommand{\calM}{\mathcal M}
+\newcommand{\calB}{\mathcal B}
+\newcommand{\calL}{\mathcal L}
+\newcommand{\calV}{\mathcal V}
+\newcommand{\eq}[1]{Eq.~\eqref{#1}}
+\newcommand{\sub}[1]{\par\medskip\noindent\textbf{\color{ink}#1.}\ }
+\newtheorem{lemma}{Lemma}
+\newtheorem{claim}{Candidate theorem}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\allowdisplaybreaks
+\raggedbottom
+\begin{document}
+
+{\Large\sffamily\bfseries\color{ink} A candidate $O(m^{5/2})$ remainder for classical compression of cubic IQP output laws\par}
+\smallskip
+{\color{sea}\sffamily Geometric Price \quad / \quad Research supplement \quad 24 December 2026\par}
+\medskip
+\textbf{Research draft. The new probe bound awaits verification.}
+This note proposes a new bound for the fixed-length model of
+\href{https://github.com/huckstar/Quantum-Geometric-Prices/tree/main/iqp-compression}{\emph{Classical Incompressibility of Random Cubic IQP Output Distributions}}.
+The accompanying Lean file \texttt{NL/SquareRoot.lean} checks the implication from a uniform probe estimate to the stronger exponent. Sections 1--4 give a proposed proof of that estimate. The main paper proves a separate unconditional bound with exponent $8/3$ in Lean.
+
+\begin{claim}
+Let $N=\binom m3$ and let $X$ be the $N$ independent fair cubic coefficients of a Boolean phase $F$, with arbitrary fixed public terms of degree at most two. Put
+\[
+ P_F(y)=2^{-2m}\left(\sum_{\xi\in\F^m}(-1)^{F(\xi)+\xi\cdot y}\right)^2.
+\]
+Given a deterministic encoder $C$ with at most $2^k$ messages and any decoder laws $Q_z$, the proposed implication is
+\[
+ \E_F\TV(P_F,Q_{C(F)})\le 0.10
+ \quad\Longrightarrow\quad k\ge N-O(m^{5/2}).
+\]
+\end{claim}
+
+\sub{Proposed improvement}
+The earlier argument tests every quadratic derivative difference using the same moment order $s=O(p)$, where $2p$ is the number of control wires. An order-$s$ moment yields a gain of order $ps$ in the binary exponent. Amplification with $p/2$ independent offsets must pay for $\Theta(m^2)$ bits of quadratic data. This gives $p=\Theta(m^{2/3})$ and a loss $O(pm^2)$.
+
+Here we group differences by rank $R$ after allowing addition of any linear combination of the first $p$ control quadratics. A difference in a dyadic band $[R,2R)$ costs $O(mR)$ bits. A moment with $s=\Theta(R)$ would permit $p^2R$ to pay for $mR$, hence $p=\Theta(\sqrt m)$. To take $s$ well above $p$ we replace the ordinary moment by a square of an average over distinct labels. We count subspaces according to the ranks of the diagonal forms restricted to them. This avoids a global $2^{O(s^2)}$ loss when the available gain is only $2^{\Omega(ps)}$.
+
+\section{Parameters and reduction to a moment}
+Constants are deliberately loose. All bounds below hold for sufficiently large $m$, with no claim of numerical usefulness. Set
+\[
+ p=2\left\lceil 10^{11}\sqrt m/2\right\rceil,\qquad n=m-2p,\qquad
+ R_0=10^9p,\qquad c=10^{-14}.
+\]
+All logarithms are binary. Use ranks and vector spaces over $\F$. The limit has $p/n\to0$ and $n\ge m/2$. Write
+\[
+ F(x,v)=f(x)+\sum_{j=1}^{2p}v_j q_j(x)+J(x,v),
+ \qquad x\in\F^n,\quad v\in\F^{2p}.
+\]
+Here $q_j$ are independent uniform homogeneous square-free quadratics and $J$ collects terms involving controls with main degree at most one. The side record consists of all cubic coefficients touching the controls, at cost at most $2pm^2$. Split the quadratics into
+\[
+ U_u=\sum_{j=1}^{p}u_j q_j,\qquad Z_z=\sum_{j=1}^{p}z_jq_{p+j},
+ \qquad u,z\in\F^p .
+\]
+Let $M_j=B_{q_j}$ be the polar matrix of $q_j$, and for any quadratic $P$ define $B_P$ by the bilinear form $P(x+y)+P(x)+P(y)+P(0)$.
+
+For a shift $h=(a,b)$ with $b=(u,z)$, write $\Delta_hF(\xi)=F(\xi+h)+F(\xi)$ and
+\[
+ D_F(h)=2^{-m/2}\sum_{\xi}(-1)^{\Delta_h F(\xi)}\quad(h\ne0),\qquad D_F(0)=0.
+\]
+Mask $h$ if $a=0$ or if the control restriction of $B_{\Delta_h F}$ has nullity greater than ten. The mask depends only on the side record. For $F,G$ with the same side record put
+\[
+ S=D_F D_G,\qquad T=S\ind_{\{\text{unmasked}\}},\qquad
+ K(a,z)=\E_u T(a,u,z),\qquad V_2(a,z)=\E_u T(a,u,z)^2.
+\]
+For fixed $a\ne0$ define $P=\Delta_a f$, $P'=\Delta_a g$ and $D=B_{P+P'}$. The relevant rank is
+\[
+ \rho(D)=\min_{\zeta\in\F^p}\rk\left(D+\sum_{j=1}^p\zeta_j M_j\right).
+\]
+The extra shift $\zeta$ will cost only $p$ bits per derivative in the final reconstruction.
+
+\sub{Fixed weights}
+For the true offset $Z_z$ one has
+\[
+ T(a,u,z)=A_u(P;Z_z) A_u(P';Z_z),\qquad
+ A_u(P;Z)=2^{-n/2}\sum_x\lambda_u(x)(-1)^{P(x)+U_u(x)+Z(x)}.
+\]
+For fixed $a,z$, the unmasked weight is
+\[
+ \lambda_u(x)=2^{-p}\sum_v(-1)^{\,v\cdot L(x)+J(x+a,v)+J(x,v+b)},
+ \qquad L_j(x)=\Delta_a q_j(x).
+\]
+Set the weight to zero on masked shifts. This expansion uses the endpoints $(x+a,v)$ and $(x,v+b)$. The polar matrix of the exponent in $v$ is independent of $x,L$ and is precisely the control restriction in the mask. The binary quadratic Gauss bound gives $\|\lambda_u\|_\infty\le 2^5$. For fixed $v$ the exponent is affine in $x$, so the sum of absolute Fourier coefficients is at most $2^p$.
+
+\sub{Moment parameters}
+For each $R=2^jR_0$ with integer $j\ge0$ and $R\le n$, put $s=2\lfloor cR/2\rfloor$ and $t=s/2$. Uniformly in these bands, $s\to\infty$, $cR/2\le s\le cR$,
+\[
+ \frac{s}{n}\le c,\qquad \frac{s}{p^2}\le 10^{-36},
+ \qquad \frac{ps}{n}\ge 10^{16}.
+\]
+In particular $2^p$ exceeds every fixed power of $s$. For a fresh square-free homogeneous quadratic $Z$ and fixed weights as above put
+\[
+ Y_u(Z)=A_u(P;Z)A_u(P';Z),\qquad
+ B_t(Z)=\E_{\substack{u_1,\ldots,u_t\\\text{ordered, distinct}}}
+               \prod_{i=1}^t Y_{u_i}(Z).
+\]
+\begin{lemma}[Proposed moment estimate]\label{lem:moment}
+Except on an $o(1)$ fraction of core families $(q_1,\ldots,q_p)$, for all bands, all $P,P'$ with $\rho(D)\ge R$, and every fixed family of real weights obeying the two preceding bounds,
+\[
+                     \E_Z B_t(Z)^2\le 2^{-ps/50}.
+\]
+The core event is independent of the choices of $P,P'$ and weights.
+\end{lemma}
+
+
+\section{Subspace accounting in the squared moment}
+
+Enlarge $Z$ by a fresh uniform linear form. Since $B_t^2$ is nonnegative, the cost to recover a bound for the homogeneous $Z$ is at most $2^n$, by conditioning on the zero linear form. Expanding the square produces $s$ labels, distinct within each half and independently chosen between halves. The two summation points for each label give the $2s$ slots of a binary matrix with $n$ rows. Averaging the linear and quadratic coefficients forces all rows to be even and mutually orthogonal. Thus the row space is totally isotropic, of dimension at most $s$.
+
+\sub{Containment coefficients}
+Replace the indicator of an isotropic row space by a signed combination of the indicators that all rows lie in a given isotropic subspace $V$. Indeed, start by summing over exact row spaces, then recursively replace each exact indicator by the containment indicator minus all proper exact indicators. For a given $V$ with $d=\dim V=s-\Delta$, its coefficient is bounded in absolute value by
+\[
+                      2^{8\Delta^2}.
+\]
+Every term counted corresponds to a strict chain starting at $V$. All larger isotropic spaces lie in $V^\perp$, so the chain descends to one in the $2\Delta$-dimensional space $V^\perp/V$. Each chain through zero is a subchain of a complete flag from an ordered basis. For $\Delta>0$ there are at most $2^{4\Delta^2}$ ordered bases and $2^{2\Delta}$ subchains through zero per flag. For $\Delta=0$ the coefficient is one.
+
+\sub{Polar matrix}
+Choose a generator of $V$ with columns $(v_i,w_i)_{i=1}^s$. The containment sum uses an unrestricted uniform binary matrix $Y$ of size $n\times d$, with slot vectors $Yv_i,Yw_i$. Its normalization is $2^{-n\Delta}$. Define
+\[
+ H=\sum_i w_iw_i^{\mathsf T},\qquad
+ A_j=\sum_i(u_i)_j(v_iv_i^{\mathsf T}+w_iw_i^{\mathsf T}),\qquad
+ A_\gamma=\sum_j\gamma_j A_j .
+\]
+Here $A_j$ and $A_\gamma$ denote matrices. Scalar amplitudes are written $A_u(P;Z)$. The quadratic phase in $Y$ has polar matrix
+\[
+ \calM=H\otimes D+\sum_{j=1}^p A_j\otimes M_j .
+\]
+The common $P$ part cancels by isotropy of $V$. The weights have absolute product at most $2^{10s}$, or total absolute Fourier mass at most $2^{2ps}$ when expanded into linear characters of $Y$. Thus the magnitude of a containment sum, before its signed coefficient, is at most
+\begin{equation}\label{eq:cost}
+ 2^{-n\Delta}\min\{2^{10s},\ 2^{2ps-\rk(\calM)/2}\}.
+\end{equation}
+We use that a quadratic of binary polar rank $r$ has character average of magnitude at most $2^{-r/2}$, since squaring and averaging a shift leaves only shifts in the polar kernel.
+
+Define a nonnegative integer
+\[
+ \alpha=\max_{\gamma\in\F^p}\min_{\zeta\in\F}\rk(A_\gamma+\zeta H).
+\]
+Both $\alpha$ and $\rk H$ are unchanged by changing the basis of $V$.
+
+\begin{lemma}[Simultaneous zero rectangle]\label{lem:rect}
+If a binary linear space of matrices has maximum rank $a$, there are two subspaces, each of codimension at most $2a$, on whose product every bilinear form in this matrix space vanishes.
+\end{lemma}
+\begin{proof}
+Use induction on $a$. The claim is clear for zero. Put a maximum-rank element $E$ in the form $\diag(I_a,0)$ by separate row and column operations. For another element $F$ let $q$ be the rank of its bottom-right block. Select an invertible $q$ by $q$ minor of this block and retain it along with the first $a$ rows and columns. The two Schur complements for $F$ and $F+E$ on these indices differ by $I_a$. Hence $\rk F+\rk(F+E)\ge 2q+a$, and therefore $q\le a/2$. Apply induction to the space of all bottom-right restrictions and charge the first $a$ dimensions on each side in addition.
+\end{proof}
+
+\begin{lemma}[Counting a given pair of defects]\label{lem:count}
+Fix the $s$ labels with no repetition within either half. Summing the absolute containment coefficients over all $V$ of given $\alpha,\Delta$ costs at most
+\begin{equation}\label{eq:count}
+                2^{p+1000s(\alpha+\Delta+1)} .
+\end{equation}
+\end{lemma}
+\begin{proof}
+If $\rk H>3\alpha$, the minimizing correction $\zeta(\gamma)$ is unique and linear. Indeed two distinct corrections for one mask would give $\rk H\le2\alpha$, and a failure of additivity would give $\rk H\le3\alpha$ by summing three corrected matrices. Write $\zeta(\gamma)=\gamma\cdot z_*$ for a fixed $p$-bit vector. If $\rk H\le3\alpha$, set $z_*=0$. In either case
+\[
+                   \rk(A_\gamma+(\gamma\cdot z_*)H)\le4\alpha
+                   \quad\text{for every }\gamma.
+\]
+Tag each first slot by $u_i$ and each second slot by $u_i+z_*$. Every tag occurs at most four times. The corrected forms are the restrictions to $V$ of the diagonal masks obtained by taking the dot product of these tags with $\gamma$.
+
+Choose $d$ systematic columns at cost at most $2s$ bits and order the columns accordingly, giving a generator $[I_d\mid T_0]$. Here $T_0$ has $s+\Delta$ columns, and $T_0T_0^{\mathsf T}=I_d$. Write $T=T_0^{\mathsf T}$, so the slot vector indexed by $x\in\F^d$ is $(x,Tx)$. The corrected forms have matrices
+\[
+                  B_\gamma=L_\gamma+T^{\mathsf T}R_\gamma T,
+\]
+where $L_\gamma,R_\gamma$ are the two diagonal parts of the mask. By Lemma~\ref{lem:rect}, there is a subspace $U$ of codimension at most $8\alpha$ such that all $B_\gamma U$ lie in a common space of dimension at most $8\alpha$. Multiplying by $T$ and using $\rk(I+TT^{\mathsf T})=2\Delta$ gives a common subspace $K$ of dimension at most $8\alpha+2\Delta$ such that
+\begin{equation}\label{eq:displace}
+               TL_\gamma x+R_\gamma Tx\in K
+               \quad(x\in U,\ \gamma\in\F^p).
+\end{equation}
+
+Encode $z_*,U,K$ by the correction vector and padded bases of $U^\perp,K$. Take a canonical systematic basis of $U$, indexed by its pivot set $I$. Encode the columns $Te_j$ for $j\notin I$ in full. For each $i\in I$ use the basis vector $x=e_i+w_i'$ of $U$ with $w_i'$ supported outside $I$. All terms of \eqref{eq:displace} are now known except the contribution of $Te_i$. If $\lambda_i$ is the tag of the corresponding left slot, differences $v$ between two possible columns must satisfy
+\[
+                  (R_\gamma+(\gamma\cdot\lambda_i)I)v\in K
+                  \quad\text{for every }\gamma.
+\]
+The space of such differences has dimension at most $2\dim K+4$. Indeed choose a systematic basis of this difference space. At most four pivot positions have tag $\lambda_i$. Each other pivot survives the displayed diagonal transformation with probability $1/2$ for uniform $\gamma$. The surviving pivot positions give a lower bound on the rank of the transformed space, which lies in $K$. Taking expectations proves the assertion.
+
+Thus the number of choices for $T$ after the first records is at most $2^{s(2\dim K+4)}$. The padded bases and nonpivot columns require at most $8\alpha s+2s(8\alpha+2\Delta)+16\alpha s$ bits. Adding $p+2s$ and $8\Delta^2$ from the signed coefficients is within \eqref{eq:count}.
+\end{proof}
+
+
+\section{Three ways to obtain moment decay}
+
+Let $D_*=10^5ps/n$. In the asymptotic regime $D_*\ge100$ and $D_*/s\to0$. We distinguish large defects, small defects with large $\rk H$, and small defects with small $\rk H$.
+
+\sub{Large defects}
+If $\Delta\ge\alpha$ and $\Delta\ge D_*$, the first bound in \eqref{eq:cost} already gives $2^{-n\Delta+10s}$. If $\alpha\ge\Delta$ and $\alpha\ge D_*$, we claim that, outside a single $o(1)$ fraction of core families, every such matrix satisfies
+\begin{equation}\label{eq:large}
+                         \rk\calM\ge n\alpha/100
+\end{equation}
+simultaneously for all $D$, all bands, all allowed labels and all these spaces.
+
+First choose $\gamma$ attaining $\alpha$ and write $A=A_\gamma$. There are row and column subspaces of dimension $l\ge\alpha/8$ giving a zero restriction of $H$ and an invertible restriction of $A$. To prove this, take a maximal list $x_i$ such that all $Ax_i,Hx_i$ together are independent and let the list have length $j$. If $j\ge\alpha/8$, use the $x_i$ as column vectors and dual row vectors that annihilate all $Hx_i$ and distinguish the $Ax_i$. Otherwise quotient the target by the $2j$-dimensional span, denoting maps into the quotient by bars. Every pair $\bar A x,\bar H x$ is dependent. By the choice of $A$, both $\bar A$ and $\bar A+\bar H$ have rank at least $\alpha-2j\ge3$. If $\bar H\ne0$, at least half the domain satisfies $\bar Hx\ne0$. Every such vector lies in the kernel of $\bar A$ or $\bar A+\bar H$, two sets of combined density at most $1/4$. This is impossible. Thus $\bar H=0$ and an invertible minor of $\bar A$ gives the desired restriction.
+
+Fix one such restriction using just the slots and labels. Write $C_j$ for the restricted $A_j$. Their span contains an invertible matrix. With $b=\lfloor n/2\rfloor$ use disjoint row and column index blocks of size $b$ in the $M_j$. The resulting $b$ by $b$ matrices $R_j$ have independent uniform entries across all $j$. A submatrix of the restricted polar matrix up to permutation is
+\[
+                       B_*=\sum_j R_j\otimes C_j.
+\]
+For a test vector of $b$ blocks $x_i\in\F^l$ spanning $K_0$, its probability of lying in the kernel is $2^{-b\dim(\sum_j C_j K_0)}$. Indeed, each output block is independent and uniform on this sum. The dimension of the sum is at least $\dim K_0$ by the invertible combination. At most $2^{b\dim K_0}$ vectors have this span. Counting possible spans by padded bases gives $\E|\ker B_*|\le2^{l^2}$. Markov's inequality bounds failure of \eqref{eq:large} by
+\[
+              2^{l^2-bl+n\alpha/100}\le 2^{-n\alpha/100},
+\]
+using $l\le s\le cn$, $b\ge n/3$, and $l\ge\alpha/8$. The restriction removed the entire $D$ term.
+
+
+There are at most $2^{ps}$ label tuples. For $\alpha\ge\max\{\Delta,D_*\}$ we have
+\[
+ ps+p+1000s(\alpha+\Delta+1)\le n\alpha/1000
+\]
+for all sufficiently large $m$, by $ps\le n\alpha/10^5$ and $s/n\le c$. Lemma~\ref{lem:count} therefore allows a union over all these spaces and tuples. The number of bands and integer pairs $\alpha,\Delta$ is polynomial in $m$. This proves the claimed simultaneous event. On it, \eqref{eq:cost} and \eqref{eq:count} bound the total large-defect contribution before restoring $2^n$ by at most $2^{-ps}$ for all large $m$. Indeed, in the $\alpha$ case the negative exponent $n\alpha/200$ pays for $2ps+n\alpha/1000$, and in the $\Delta$ case $n\Delta$ pays for $10s+n\Delta/1000$.
+
+\sub{Small defects and a large second-slot form}
+Assume now $\alpha,\Delta<D_*$. For each label tuple the total absolute containment coefficient in this range is at most $2^{ps/1000}$ for large $m$. This follows by summing \eqref{eq:count}, since
+\[
+ \frac{p+1000s(2D_*+1)}{ps}
+       \le 1/s+2\cdot10^8 c+1000/p .
+\]
+If $\rk H\ge s/1000$, then $\rk H>3\alpha$ for large $m$. Use the linear correction $z_*$ of Lemma~\ref{lem:count}. The matrices $A_j+(z_*)_j H$ vanish on a common rectangle of codimension at most $2\alpha$ on each side, by Lemma~\ref{lem:rect}. Restricting $\calM$ to this rectangle on the slot coordinates leaves precisely the restriction of $H$ tensored with $D+\sum_j(z_*)_j M_j$. Its rank is at least
+\[
+                (\rk H-4\alpha)\rho(D)\ \ge\ sR/2000\ \ge\ 10^4 ps .
+\]
+This pays for all weights and all spaces in this case.
+
+\sub{Small defects and a small second-slot form}
+Suppose $\rk H<s/1000$ as well. Call a tuple typical if at least $19s/20$ of its labels have linearly independent evaluation vectors for the square-free monomials of degrees zero, one and two in $p$ variables.
+
+We first bound the probability of an atypical tuple by $2^{-ps/25}$ for sufficiently large $m$. Temporarily take $s$ independent uniform labels. The set of labels whose evaluations lie in a given space of dimension at most $s$ cannot project onto the full cube on $h=\lceil p/100\rceil$ coordinates. Otherwise the $\binom h2>s$ quadratic monomials on those coordinates would give that many independent columns on the set. The family therefore has size at most $\sum_{i<h}\binom pi\le2^{p/10}$ for large $p$. This is the \href{https://doi.org/10.1016/0097-3165(72)90019-2}{Sauer--Shelah projection bound}. For completeness, it follows by induction. Split the family into its two last-coordinate slices, count their union and intersection, and note that the intersection cannot project onto a full $(h-1)$-cube while the union cannot project onto a full $h$-cube. Pascal's recurrence gives the sum. The binary entropy estimate at fraction $.01$ gives the stated exponential bound. Exposing the labels in order, each dependence on earlier evaluations has conditional probability at most $2^{-.9p}$. More than $s/20$ dependencies thus have probability at most $2^s2^{-.9ps/20}$. Conditioning each half to have distinct entries costs at most a factor two for all large $m$.
+
+
+We show that a typical tuple cannot occur in the current case. The corrected forms vanish on a rectangle with codimension at most $8\alpha$ on each side. Intersect its two sides and the kernel of $H$, then lift the resulting slot-coordinate subspace into $V$. This gives $V'\le V$ of dimension at least $s-\delta$ with
+\[
+             \delta=\Delta+16\alpha+\rk H\le s/500
+\]
+for large $m$. Let $L$ be the vector space of functions on the $2s$ slots spanned by the constant one, the original $p$ label coordinates and the bit distinguishing first and second slots. For spaces of functions write $AB$ for the span of all pointwise products. By construction
+\[
+                         V'L\subseteq (V')^\perp .
+\]
+Indeed the constant form vanishes by isotropy, the slot bit gives $H$, and each label bit gives $A_j$.
+
+Keep both slots at each of the independent labels of a typical tuple. Let $W\le V'$ consist of the vectors zero outside these kept slots, losing at most $s/10$ dimensions. Since $1\in L$, $W\subseteq WL$, and $WL\cap V'=W$ by the support constraint. Consequently
+\[
+             \dim W\ge .89s,\qquad
+             \dim WL-\dim W\le 2s-2\dim V'\le2\delta .
+\]
+We use a dimension argument in the spirit of \href{https://arxiv.org/abs/1101.3507}{Petridis} and \href{https://arxiv.org/abs/1109.0134}{linear Pl\"unnecke estimates}. We adapt the minimal-growth argument of \href{https://arxiv.org/abs/1101.3507}{Petridis} and its linear analogue in \href{https://arxiv.org/abs/1109.0134}{Lecouvey}. We give the dimension argument because coordinatewise multiplication can have zero divisors. Choose a nonzero subspace $C\subseteq W$ minimizing $a_0=\dim(CL)/\dim C$. We have $a_0<1.01$. For every function space $X$ one has
+\[
+                     \dim(CLX)\le a_0\dim(CX).
+\]
+To see this, take an ordered basis $x_i$ of $X$ and set $U_i=\{u\in C:u x_i\in\sum_{j<i} C x_j\}$. The increment in $\dim(CX)$ at step $i$ is $\dim C-\dim U_i$. In $\dim(CLX)$ the increment is at most $\dim CL-\dim(U_iL)$ by commutativity. Minimality gives $\dim(U_iL)\ge a_0\dim U_i$, including the zero case, proving the claim.
+
+Iteration gives $\dim(CL^3)\le a_0^3\dim C<2\dim C$. On the other hand, degree-two polynomials in the labels realize arbitrary values on the kept labels by evaluation independence. Multiplying by the slot bit or its complement gives every individual coordinate indicator on the kept slots, as a restriction of a member of $L^3$. Thus $CL^3$ is the full coordinate space on the support of $C$. This support has size at least $2\dim C$, by self-orthogonality of $C$ within that coordinate space. The contradiction proves the assertion.
+
+Only atypical tuples remain here. Using the first estimate of \eqref{eq:cost}, their contribution is at most $2^{-ps/25+ps/1000+10s}$. Adding all three cases and restoring $2^n$ proves Lemma~\ref{lem:moment}, since $n/(ps)\le10^{-16}$.
+
+
+\section{From distinct labels to a uniform test}
+
+\begin{lemma}[Distinct-label lower bound]\label{lem:distinct}
+Let $Y_u$ be any real numbers indexed by the $M=2^p$ labels, with $|\mu|=|\E_uY_u|\ge1/256$ and $\E_uY_u^2\le B$, where $B=10^{10}$. For all sufficiently large $m$ the ordered distinct-label average obeys
+\[
+       \left|\E_{\text{distinct } u_1,\ldots,u_t}\prod_iY_{u_i}\right|
+             \ge \tfrac12|\mu|^t .
+\]
+\end{lemma}
+\begin{proof}
+Let $b_j=\sum_u Y_u^j$. The unnormalized sum over distinct labels is
+\[
+             \sum_{\pi\in S_t}\operatorname{sgn}(\pi)
+                  \prod_{C\text{ cycle of }\pi} b_{|C|}.
+\]
+Expanding the right side, a tuple has coefficient equal to the sum of permutation signs in its stabilizer, which vanishes unless its labels are distinct. The identity term is $(M\mu)^t$. For $j\ge2$, $|b_j|\le(MB)^{j/2}$ by the bound on the sum of squares. At most $t^h$ permutations move exactly $h$ points. The ratio of the total absolute nonidentity contribution to the absolute identity term is at most
+\[
+                \sum_{h=2}^t \left(256t\sqrt{B/M}\right)^h=o(1).
+\]
+Dividing by the distinct count, which is at most $M^t$, proves the result. Taking the square \emph{after} the distinct-label average retains nonnegativity for the conditioning step in Section 2.
+\end{proof}
+
+\begin{lemma}[Uniform test]\label{lem:test}
+With probability $1-o(1)$ over $F$, for every $G$ with the same side record and every direction $a$ with $\rho(B_{\Delta_a(f+g)})\ge R_0$,
+\[
+              \Pr_z[\,|K(a,z)|\ge1/256,\ V_2(a,z)\le B\,]\le1/100000 .
+\]
+\end{lemma}
+\begin{proof}
+Condition on $f,J$ and a core family for which Lemma~\ref{lem:moment} holds. The offset quadratics are still independent and uniform. Fix a band $R\le\rho(D)<2R$. Before drawing the offsets, record $a$, all affine derivatives $L_j$, and $P'$. Here $P$ is determined by $f,a$. We can specify $P'$ by a minimizing vector $\zeta$, a factorization of $D+\sum_j\zeta_j M_j$ through $2R$ dimensions, and $n+1$ affine coefficients. The matrix of $P'$ is then known. The cost is at most
+\[
+              n+2p(n+1)+p+4nR+n+1\le 10nR
+\]
+bits. We may restrict to records realizable for some offset family. The recorded $L_j$, $J$ and $a$ freeze all weights and cutoffs for every $z$, even on hypothetical independent offsets. We do not condition the random offsets on producing the recorded $L_j$.
+
+
+For each fixed record and fixed $z$, replace $Z_z$ by an independent homogeneous quadratic. On the event in the displayed probability of the lemma, Lemma~\ref{lem:distinct} gives $B_t(Z)^2\ge 2^{-8s-2}$. Lemma~\ref{lem:moment} and Markov give failure probability at most $2^{8s+2-ps/50}\le2^{-ps/100}$. This calculation is for the fixed weights determined by the record.
+
+If more than $2^p/100000$ true labels $z$ are exceptional, then for large $m$ at least $p/2$ are linearly independent. For any such prescribed list the quadratics $Z_z$ are independent uniform, by applying the full-row-rank map on the control coefficients separately at each main monomial. The different weights are fixed before those quadratics are drawn. The union bound over lists and records is therefore at most
+\[
+            2^{10nR+p^2/2-p^2s/200}=o(1).
+\]
+Indeed $p^2s/200\ge c\,10^{22}mR/400\ge 10^5mR$ and $p^2/(mR)=o(1)$. This remains negligible after summing over the bands. If a pair with the actual offsets violates the claim, one of the recorded tests does so, which proves the result.
+\end{proof}
+
+\section{Closing the proposed implication}
+
+\sub{Ensemble estimates}
+Let $W_F(y)=2^m P_F(y)$, $\mu_j(F)=\E_y W_F(y)^j$, and $\beta_F$ be the fraction of masked shifts. The four estimates needed are
+\begin{equation}\label{eq:four}
+ \E \mu_2\ge2.999,\qquad \E \mu_3\le15.01,\qquad
+ \E_{F,h}D_F(h)^4\le60,\qquad \E_F\beta_F\le10^{-5}.
+\end{equation}
+Only asymptotic versions are required here. To see the first two, expand $W_F^j$ with $2j$ columns for $j=2,3$. Averaging the cubic coefficients requires each triple product of distinct rows to have even weight. Remove a basis of the rows, then remove a basis of the remaining rows. Let $V$ be the span of the rows left and choose a third basis there. For any original row $b$, two of these disjoint bases avoid its index and each spans a space containing $V$. Multilinearity gives $b\cdot(vw)=0$ for every $v,w\in V$. Taking $w=v$ shows $V$ is self-orthogonal and orthogonal to all original rows, with $\dim V\le j$. If its dimension is below $j$, the number of arrays is at most $m^{O_j(1)}2^{m(j-1)}$ by recording the at most $4j$ removed rows and the constant-size space $V$. If its dimension equals $j$, all original rows are in $V=V^\perp$, which is closed under pointwise multiplication. A systematic generator then has disjoint row supports, as products of distinct generator rows vanish on every systematic coordinate and belong to $V$. Each row has even positive weight and there are $2j$ slots, so every row has weight two. The columns are paired identically. All arrays with paired columns contribute positively even with public terms. Counting all such arrays, including those of deficient dimension, gives $(2j-1)!!\,2^{mj}+O_j(2^{m(j-1)})$, by bounding coincidences between distinct pairs. Normalizing gives $\E \mu_j=(2j-1)!!+o(1)$.
+
+
+For fixed $h\ne0$ the polar form of $\Delta_h F$ is the contraction of a uniform alternating trilinear form with $h$. Starting a basis with $h$ shows that the induced form on the quotient by $\spn(h)$ is a uniform alternating matrix $J_0$ of size $m-1$, with $|\ker B_{\Delta_h F}|=2|\ker J_0|$. For any uniform alternating matrix of size $d$, the probability that its kernel contains a prescribed $j$-space is $2^{-jd+j(j+1)/2}$ by setting the corresponding independent entries to zero in a suitable basis. Ordered pairs spanning dimensions zero, one and two number at most $1,3\cdot2^d,2^{2d}$. Thus $\E|\ker J_0|^2\le1+6+8=15$. The quadratic Gauss bound gives $\E D_F(h)^4\le4\cdot15=60$. When $a\ne0$ the control subspace injects into the quotient, so its restriction is uniform alternating. Its expected number of independent ordered triples in the kernel is at most $2^6$. A kernel of nullity at least eleven has at least $(2^{11}-1)(2^{11}-2)(2^{11}-4)$ such triples. Markov and the $2^{-n}$ fraction with $a=0$ give the last estimate of \eqref{eq:four}.
+
+\sub{Overlap at ten percent}
+For the law $Q$ assigned to $F$ define
+\[
+ \sigma_F=\mu_2(F)-\mu_3(F)/16-8\,\TV(P_F,Q)
+               -\E_h D_F(h)^4/600-900\beta_F.
+\]
+Under the ten percent hypothesis, $\E\sigma_F\ge2.999-15.01/16-.8-.1-.009>1.14$. Since $w^2-w^3/16\le4w$ for $w\ge0$, $\sigma_F\le4$. Thus at least a fraction $.06/(4-1.08)>.02$ have $\sigma_F\ge1.08$. Intersect with Lemma~\ref{lem:test} to keep a set of at least $2^N/100$ inputs for all large $m$.
+
+Take any two retained $F,G$ with the same message and side information. Then $\beta_F=\beta_G=\beta$. Parseval gives $\E_y W_F W_G=1+\E_h S$ by expanding the squared Walsh sum, whose coefficient at $h\ne0$ is $2^{-m/2}D_F(h)$. Use
+\[
+ (w-v)^2\le 4|w-v|+(w^3+v^3)/16,\qquad
+ \E_y|W_F-W_G|\le2\left(\TV(P_F,Q)+\TV(P_G,Q)\right).
+\]
+The first inequality follows by applying $t^2\le4t+t^3/16$ to $t=|w-v|$. Adding the scores, expanding $\E_y(W_F-W_G)^2$, and using $2S^2\le D_F^4+D_G^4$ gives
+\[
+                   \E S\ge .08+\E S^2/600+900\beta .
+\]
+Write $\theta=\Pr_a[\rho(B_{\Delta_a(f+g)})<R_0]$. On masked shifts use $S\le S^2/3600+900$. On pairs $(a,z)$ with $V_2>B$, use $K\le\sqrt{V_2}\le10^{-5}V_2$. On the remaining pairs Lemma~\ref{lem:test} bounds $K$ by $1/256$ except on a fraction at most $\theta+1/100000$ of all pairs. There use $K\le K^2/800+200$. Since $\E K^2\le\E V_2\le\E S^2$, we obtain
+\[
+ \E S\le 900\beta+\left(1/3600+10^{-5}+1/800\right)\E S^2
+                +1/256+200(\theta+1/100000).
+\]
+The coefficient of $\E S^2$ is below $1/600$. Comparing the two bounds gives $\theta\ge1/3000$.
+
+
+\sub{Final description length}
+For each message and side record, choose the lexicographically first retained reference $F$ when available. For any retained $G$ in the same class, including $F$ itself, the low-rank directions for the pair span a space of codimension at most twelve by their density. Choose a basis for that span from the low-rank directions and complete it by at most twelve other directions. Pad the first list to $n$ slots and the second to twelve slots with zeros. For each slot record the direction. In the first list add a minimizing $p$-bit shift and a rank factorization through dimension $R_0$. In the second list add the full $n$ by $n$ polar matrix. From these records one recovers every $B_{\Delta_a(f+g)}$ at basis directions, since all $M_j$ are known from the common side record. The third polarization $(a,b,c')\mapsto \Delta_a\Delta_b\Delta_{c'}(f+g)(0)$ is trilinear, so these matrices determine every cubic coefficient on the main variables. This recovers $G$.
+
+The total number of auxiliary bits is bounded by
+\[
+              H_*=2pm^2+n^2+n(p+2nR_0)+12n^2+12n=O(m^{5/2}).
+\]
+Consequently $2^N/100\le2^{k+H_*}$, proving the proposed bound. The argument charges neither the choice of a computational representation nor the work of a decoder. Its conclusion pertains only to the specified number of stored messages.
+
+\sub{What Lean checks}
+In the namespace \texttt{GP.Nonlinear.SquareRoot}, the theorem \texttt{price\_tv} assumes \texttt{Coverage} and the size conditions $m=n+2p\ge2048$, $n\ge18$, $p\ge1$, $p^2\le(10^{11}+2)^2m$. It verifies the ten percent implication
+\[
+             \big(\max\{N-k,0\}\big)^2\le (4\cdot10^{20})^2 m^5 .
+\]
+The parameters in Section~1 meet the numerical conditions for sufficiently large $m$. The constant is intended only for asymptotics.
+
+\texttt{Coverage} requires that at least $99\%$ of inputs admit a choice of $2^p$ correction matrices, including zero, for which all comparisons and high-rank directions pass the one-sided probe test. Lemma~\ref{lem:test} would imply this by taking the corrections to be $\sum_j\zeta_jM_j$ and using $K\le|K|$. The construction of that event, including the moment estimate in Lemma~\ref{lem:moment}, remains outside the machine proof. The main theorem does not use this assumption.
+
+\smallskip
+{\small\emph{Preparation.} This supplement was developed with assistance from ChatGPT and Codex for the proposed argument, the conditional Lean proof and the written presentation. It is provided for mathematical review.}
+\end{document}
